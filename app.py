@@ -3,7 +3,7 @@ import pandas as pd
 from supabase import create_client
 from datetime import datetime, timedelta
 
-st.set_page_config(page_title="Yükselen Soft - Kredi Takip V2.4", layout="wide", page_icon="💳")
+st.set_page_config(page_title="Yükselen Soft - Kredi Takip V2.5", layout="wide", page_icon="💳")
 
 PROJE_ID = "ltxahuaznchnyrcxygko"
 SUPABASE_URL = "https://" + PROJE_ID + ".supabase.co"
@@ -23,6 +23,10 @@ AY_ISIMLERI = {
     "05": "MAYIS", "06": "HAZİRAN", "07": "TEMMUZ", "08": "AĞUSTOS",
     "09": "EYLÜL", "10": "EKİM", "11": "KASIM", "12": "ARALIK"
 }
+
+def ay_etiketi_uzun(ay_kodu):
+    yil, ay = ay_kodu.split("-")
+    return f"{AY_ISIMLERI[ay]} {yil}"
 
 def ay_etiketi(ay_kodu):
     yil, ay = ay_kodu.split("-")
@@ -45,6 +49,39 @@ def log_ekle(kullanici, detay):
 def para_fmt(val):
     return f"{val:,.0f}".replace(",", ".")
 
+# Özel Mobil CSS (Yan Yana Sütun Kilidi + Midas Tarzı Yatay Kaydırmalı Satırlar)
+st.markdown("""
+<style>
+    .block-container { padding-top: 1rem !important; padding-bottom: 2rem !important; max-width: 750px; }
+    [data-testid="stHorizontalBlock"] { flex-wrap: nowrap !important; align-items: center !important; gap: 0.4rem !important; }
+    [data-testid="stColumn"] { min-width: 0 !important; }
+    .midas-scroll {
+        display: flex; overflow-x: auto; scroll-snap-type: x mandatory;
+        border: 1px solid rgba(128,128,128,0.28); border-radius: 10px;
+        background: rgba(128,128,128,0.07); margin-bottom: 6px;
+        scrollbar-width: none;
+    }
+    .midas-scroll::-webkit-scrollbar { display: none; }
+    .midas-ana {
+        flex: 0 0 100%; scroll-snap-align: start;
+        display: flex; justify-content: space-between; align-items: center;
+        padding: 10px 12px; box-sizing: border-box;
+    }
+    .midas-detay {
+        flex: 0 0 68%; scroll-snap-align: end;
+        background: #1e293b; color: #f8fafc;
+        display: flex; justify-content: space-around; align-items: center;
+        padding: 8px 10px; border-left: 3px solid #3b82f6; box-sizing: border-box;
+    }
+    .makara-kutu {
+        border: 1px solid rgba(128,128,128,0.3); border-radius: 10px;
+        padding: 6px; text-align: center; background: rgba(128,128,128,0.06);
+    }
+    .makara-pasif { font-size: 11px; opacity: 0.45; line-height: 1.3; }
+    .makara-aktif { font-size: 14px; font-weight: 800; color: #38bdf8; border-top: 1px solid rgba(128,128,128,0.25); border-bottom: 1px solid rgba(128,128,128,0.25); padding: 3px 0; margin: 2px 0; }
+</style>
+""", unsafe_allow_html=True)
+
 if "giris_yapan" not in st.session_state:
     st.session_state.giris_yapan = None
 
@@ -53,36 +90,39 @@ if not st.session_state.giris_yapan and "oturum" in st.query_params:
     if kayitli_user in ["Ali Rükneddin Yüksel", "Mehmet Yüksel"]:
         st.session_state.giris_yapan = kayitli_user
 
-if "baslangic_ay_offset" not in st.session_state:
-    st.session_state.baslangic_ay_offset = 0
-
 if not st.session_state.giris_yapan:
-    col1, col2, col3 = st.columns([1, 1.2, 1])
-    with col2:
-        st.info(f"📅 **{tr_simdi().strftime('%d.%m.%Y  |  %H:%M')}** (TR)")
-        st.markdown("<h3 style='text-align: center;'>💳 Kredi Takip Girişi</h3>", unsafe_allow_html=True)
-        kullanici_sec = st.selectbox("Kullanıcı:", ["Ali Rükneddin Yüksel", "Mehmet Yüksel"])
-        sifre_gir = st.text_input("Şifre:", type="password")
-        beni_hatirla = st.checkbox("Oturumu Açık Tut", value=True)
-        if st.button("Giriş Yap", use_container_width=True, type="primary"):
-            res = supabase.table("kullanicilar").select("*").eq("kullanici_adi", kullanici_sec).execute()
-            if res.data and res.data[0]["sifre"] == sifre_gir:
-                st.session_state.giris_yapan = kullanici_sec
-                if beni_hatirla:
-                    st.query_params["oturum"] = kullanici_sec
-                st.rerun()
-            else:
-                st.error("Hatalı şifre!")
-        st.markdown("<div style='text-align: center; color: gray; font-size: 12px; margin-top: 15px;'><b>YÜKSELEN SOFT</b> | <i>Ali Rükneddin Yüksel</i> | © 2027 Ver: 2.4</div>", unsafe_allow_html=True)
+    st.info(f"📅 **{tr_simdi().strftime('%d.%m.%Y  |  %H:%M')}** (TR)")
+    st.markdown("<h3 style='text-align: center;'>💳 Kredi Takip Girişi</h3>", unsafe_allow_html=True)
+    kullanici_sec = st.selectbox("Kullanıcı:", ["Ali Rükneddin Yüksel", "Mehmet Yüksel"])
+    sifre_gir = st.text_input("Şifre:", type="password")
+    beni_hatirla = st.checkbox("Oturumu Açık Tut", value=True)
+    if st.button("Giriş Yap", use_container_width=True, type="primary"):
+        res = supabase.table("kullanicilar").select("*").eq("kullanici_adi", kullanici_sec).execute()
+        if res.data and res.data[0]["sifre"] == sifre_gir:
+            st.session_state.giris_yapan = kullanici_sec
+            if beni_hatirla:
+                st.query_params["oturum"] = kullanici_sec
+            st.rerun()
+        else:
+            st.error("Hatalı şifre!")
+    st.markdown("<div style='text-align: center; color: gray; font-size: 12px; margin-top: 15px;'><b>YÜKSELEN SOFT</b> | <i>Ali Rükneddin Yüksel</i> | © 2027 Ver: 2.5</div>", unsafe_allow_html=True)
     st.stop()
 
 kullanici = st.session_state.giris_yapan
 simdi = tr_simdi()
 bugun_gun = simdi.day
 bu_ay_kodu = simdi.strftime("%Y-%m")
-u1, u2 = st.columns([3.5, 1])
-u1.markdown(f"**💳 Yükselen Soft (V2.4)** — `{kullanici.split()[0]}`")
-if u2.button("🚪 Çıkış", use_container_width=True):
+if "yonetim_acik" not in st.session_state:
+    st.session_state.yonetim_acik = False
+
+# 1. ÜST İKON BAR (Çizimdeki gibi: Başlık + Ekle/Düzenle + Kullanıcı + Çıkış)
+top1, top2, top3, top4 = st.columns([3.2, 0.9, 1.1, 0.9])
+top1.markdown("<div style='line-height:1.15;'><span style='font-size:11px; opacity:0.75;'>KREDİ TAKİP FORMU</span><br><b style='font-size:15px;'>Yükselen Soft (V2.5)</b></div>", unsafe_allow_html=True)
+if top2.button("⚙️", help="Kredi Ekle / Düzenle / Sil", use_container_width=True):
+    st.session_state.yonetim_acik = not st.session_state.yonetim_acik
+    st.rerun()
+top3.markdown(f"<div style='text-align:center; font-size:11px; border:1px solid rgba(128,128,128,0.3); border-radius:6px; padding:4px 2px;'>👤<br><b>{kullanici.split()[0]}</b></div>", unsafe_allow_html=True)
+if top4.button("🚪", help="Çıkış Yap", use_container_width=True):
     st.session_state.giris_yapan = None
     st.query_params.clear()
     st.rerun()
@@ -96,33 +136,19 @@ aktif_krediler = [k for k in tum_krediler if k.get("arsivli", 0) == 0]
 arsiv_krediler = [k for k in tum_krediler if k.get("arsivli", 0) == 1]
 taksit_map = {(t["kredi_id"], t["ay_kodu"]): t for t in tum_taksitler}
 
-bugunku_odemeler = []
-for k in aktif_krediler:
-    if k["gun"] == bugun_gun:
-        t_bugun = taksit_map.get((k["id"], bu_ay_kodu))
-        if t_bugun and float(t_bugun["tutar"]) > 0 and t_bugun["odendi"] == 0:
-            bugunku_odemeler.append((k, t_bugun))
-
-if bugunku_odemeler:
-    toplam_bugun = sum(float(t["tutar"]) for _, t in bugunku_odemeler)
-    st.warning(f"🔔 **BUGÜN ({simdi.strftime('%d.%m')}) ÖDEMESİ ({para_fmt(toplam_bugun)} ₺)**")
-    for k, t in bugunku_odemeler:
-        bc1, bc2 = st.columns([2.6, 1])
-        bc1.markdown(f"👉 **{k['banka']}**: **{para_fmt(t['tutar'])} ₺** <small>({k['aciklama']})</small>", unsafe_allow_html=True)
-        if bc2.button("✅ Öde", key=f"bugun_{t['id']}", use_container_width=True, type="primary"):
-            supabase.table("taksitler").update({"odendi": 1}).eq("id", t["id"]).execute()
-            log_ekle(kullanici, f"[Günlük Uyarı] {k['banka']} ({ay_etiketi(bu_ay_kodu)}) ÖDENDİ.")
-            st.rerun()
-
+# 2. GENEL DURUM KUTUSU (Çekilen / Ödenen / Kalan)
 genel_cekilen = sum(float(k["toplam_tutar"]) for k in tum_krediler)
 genel_kalan = sum(float(t["tutar"]) for t in tum_taksitler if t["odendi"] == 0)
 genel_odenen = genel_cekilen - genel_kalan
 
 st.markdown(f"""
-<div style="display:flex; justify-content:space-between; background:rgba(128,128,128,0.12); padding:8px 12px; border-radius:8px; border:1px solid rgba(128,128,128,0.25); margin-bottom:8px; font-size:13px;">
-  <div><b>Çekilen:</b><br>{para_fmt(genel_cekilen)} ₺</div>
-  <div style="color:#22c55e;"><b>Ödenen:</b><br>{para_fmt(genel_odenen)} ₺</div>
-  <div style="color:#ef4444;"><b>Kalan:</b><br>{para_fmt(genel_kalan)} ₺</div>
+<div style="border:1px solid rgba(128,128,128,0.3); border-radius:10px; padding:8px 12px; margin:6px 0; background:rgba(128,128,128,0.08);">
+  <div style="font-size:10px; opacity:0.7; margin-bottom:4px; letter-spacing:0.5px;">GENEL DURUM</div>
+  <div style="display:flex; justify-content:space-between; font-size:13px;">
+    <div><span style="opacity:0.8; font-size:11px;">ÇEKİLEN</span><br><b>{para_fmt(genel_cekilen)} ₺</b></div>
+    <div style="color:#22c55e;"><span style="opacity:0.8; font-size:11px;">ÖDENEN</span><br><b>{para_fmt(genel_odenen)} ₺</b></div>
+    <div style="color:#ef4444;"><span style="opacity:0.8; font-size:11px;">KALAN</span><br><b>{para_fmt(genel_kalan)} ₺</b></div>
+  </div>
 </div>
 """, unsafe_allow_html=True)
 
@@ -134,147 +160,158 @@ if "secili_ay_idx" not in st.session_state:
     st.session_state.secili_ay_idx = tum_ay_kodlari.index(bu_ay_kodu) if bu_ay_kodu in tum_ay_kodlari else 0
 st.session_state.secili_ay_idx = max(0, min(st.session_state.secili_ay_idx, len(tum_ay_kodlari) - 1))
 
-gorunum = st.radio("Mod:", ["📱 Kompakt Mobil", "💻 Geniş Tablo"], horizontal=True, label_visibility="collapsed")
+idx_cur = st.session_state.secili_ay_idx
+secili_ay = tum_ay_kodlari[idx_cur]
+onceki_yazi = ay_etiketi_uzun(tum_ay_kodlari[idx_cur - 1]) if idx_cur > 0 else "—"
+sonraki_yazi = ay_etiketi_uzun(tum_ay_kodlari[idx_cur + 1]) if idx_cur < len(tum_ay_kodlari) - 1 else "—"
 
-if gorunum.startswith("📱"):
-    ay_c1, ay_c2, ay_c3 = st.columns([1, 2.2, 1])
-    if ay_c1.button("⬅️", disabled=(st.session_state.secili_ay_idx == 0), use_container_width=True):
+# 3. ORTA BÖLÜM: SOLDA MAKARA AY SEÇİCİ | SAĞDA BUGÜNKÜ ÖDEME BİLDİRİMİ
+bugunku_odemeler = []
+for k in aktif_krediler:
+    if k["gun"] == bugun_gun:
+        t_bugun = taksit_map.get((k["id"], bu_ay_kodu))
+        if t_bugun and float(t_bugun["tutar"]) > 0 and t_bugun["odendi"] == 0:
+            bugunku_odemeler.append((k, t_bugun))
+
+mid_sol, mid_sag = st.columns([1.15, 1.35])
+
+with mid_sol:
+    m_up, m_mid, m_dn = st.columns([0.6, 2.2, 0.6])
+    if m_up.button("▲", disabled=(idx_cur == 0), use_container_width=True):
         st.session_state.secili_ay_idx -= 1
         st.rerun()
-
-    secilen_ay_dropdown = ay_c2.selectbox(
-        "Ay", range(len(tum_ay_kodlari)), index=st.session_state.secili_ay_idx,
-        format_func=lambda idx: f"📍 {ay_etiketi(tum_ay_kodlari[idx])}" if tum_ay_kodlari[idx] == bu_ay_kodu else ay_etiketi(tum_ay_kodlari[idx]),
-        label_visibility="collapsed"
-    )
-    if secilen_ay_dropdown != st.session_state.secili_ay_idx:
-        st.session_state.secili_ay_idx = secilen_ay_dropdown
-        st.rerun()
-
-    if ay_c3.button("➡️", disabled=(st.session_state.secili_ay_idx >= len(tum_ay_kodlari) - 1), use_container_width=True):
+    m_mid.markdown(f"""
+    <div class="makara-kutu">
+        <div class="makara-pasif">{onceki_yazi}</div>
+        <div class="makara-aktif">{ay_etiketi_uzun(secili_ay)}</div>
+        <div class="makara-pasif">{sonraki_yazi}</div>
+    </div>
+    """, unsafe_allow_html=True)
+    if m_dn.button("▼", disabled=(idx_cur >= len(tum_ay_kodlari) - 1), use_container_width=True):
         st.session_state.secili_ay_idx += 1
         st.rerun()
 
-    secili_ay = tum_ay_kodlari[st.session_state.secili_ay_idx]
+with mid_sag:
+    if bugunku_odemeler:
+        top_b = sum(float(t["tutar"]) for _, t in bugunku_odemeler)
+        st.markdown(f"""
+        <div style="border:1px solid #f59e0b; background:rgba(245,158,11,0.15); border-radius:10px; padding:8px 10px; font-size:12px;">
+            <b>🔔 Bugün ({simdi.strftime('%d.%m')})</b><br>
+            Kredi ödemeniz bulunmaktadır:<br>
+            <b style="color:#fbbf24; font-size:14px;">{para_fmt(top_b)} ₺</b>
+        </div>
+        """, unsafe_allow_html=True)
+    else:
+        st.markdown(f"""
+        <div style="border:1px solid rgba(128,128,128,0.25); background:rgba(128,128,128,0.06); border-radius:10px; padding:10px; font-size:12px; opacity:0.85;">
+            📅 <b>Bugün ({simdi.strftime('%d.%m')})</b><br>
+            Ödeme bulunmamaktadır.
+        </div>
+        """, unsafe_allow_html=True)
 
-    ay_top = sum(float(t["tutar"]) for t in tum_taksitler if t["ay_kodu"] == secili_ay)
-    ay_ode = sum(float(t["tutar"]) for t in tum_taksitler if t["ay_kodu"] == secili_ay and t["odendi"] == 1)
-    ay_kal = ay_top - ay_ode
-    yuzde = int((ay_ode / ay_top) * 100) if ay_top > 0 else 100
+# SEÇİLİ AY ÖZET ÇUBUĞU
+ay_top = sum(float(t["tutar"]) for t in tum_taksitler if t["ay_kodu"] == secili_ay)
+ay_ode = sum(float(t["tutar"]) for t in tum_taksitler if t["ay_kodu"] == secili_ay and t["odendi"] == 1)
+ay_kal = ay_top - ay_ode
+yuzde = int((ay_ode / ay_top) * 100) if ay_top > 0 else 100
 
-    st.caption(f"**{ay_etiketi(secili_ay)}:** Top: **{para_fmt(ay_top)} ₺** | 🟢 Öd: **{para_fmt(ay_ode)} ₺** | 🔴 Kal: **{para_fmt(ay_kal)} ₺** (%{yuzde})")
-    st.progress(min(1.0, max(0.0, yuzde / 100.0)))
+st.caption(f"**{ay_etiketi_uzun(secili_ay)}:** Top: **{para_fmt(ay_top)} ₺** | 🟢 Öd: **{para_fmt(ay_ode)} ₺** | 🔴 Kal: **{para_fmt(ay_kal)} ₺** (%{yuzde})")
 
-    bankalar = ["Tüm Bankalar"] + sorted(list(set(k["banka"] for k in aktif_krediler)))
-    banka_filtre = st.selectbox("Banka Filtresi:", bankalar, label_visibility="collapsed")
+# 4. ÖDEME YAPILACAKLAR (MİDAS TARZI SOLA KAYDIRMALI SATIRLAR)
+bekleyen_listesi = []
+odenen_listesi = []
+kapanan_listesi = []
 
-    bekleyen_listesi = []
-    odenen_listesi = []
-    kapanan_listesi = []
+for k in aktif_krediler:
+    k_taksitler = [t for t in tum_taksitler if t["kredi_id"] == k["id"] and t["odendi"] == 0 and float(t["tutar"]) > 0]
+    k_kalan_tutar = sum(float(t["tutar"]) for t in k_taksitler)
+    k_kalan_adet = len(k_taksitler)
+    if k_kalan_tutar == 0:
+        kapanan_listesi.append(k)
+        continue
+    t_obj = taksit_map.get((k["id"], secili_ay))
+    tutar = float(t_obj["tutar"]) if t_obj else 0.0
+    if tutar > 0:
+        if t_obj["odendi"] == 0:
+            bekleyen_listesi.append((k, t_obj, tutar, k_kalan_tutar, k_kalan_adet))
+        else:
+            odenen_listesi.append((k, t_obj, tutar, k_kalan_tutar, k_kalan_adet))
 
-    for k in aktif_krediler:
-        if banka_filtre != "Tüm Bankalar" and k["banka"] != banka_filtre:
-            continue
-        k_kalan = sum(float(t["tutar"]) for t in tum_taksitler if t["kredi_id"] == k["id"] and t["odendi"] == 0)
-        if k_kalan == 0:
-            kapanan_listesi.append(k)
-            continue
-        t_obj = taksit_map.get((k["id"], secili_ay))
-        tutar = float(t_obj["tutar"]) if t_obj else 0.0
-        if tutar > 0:
-            if t_obj["odendi"] == 0:
-                bekleyen_listesi.append((k, t_obj, tutar, k_kalan))
-            else:
-                odenen_listesi.append((k, t_obj, tutar, k_kalan))
+st.markdown(f"**🔴 {ay_etiketi_uzun(secili_ay)} — Ödeme Yapılacaklar ({len(bekleyen_listesi)})** <span style='font-size:11px; opacity:0.65;'>(Detay için satırı sola kaydırın 👈)</span>", unsafe_allow_html=True)
 
-    if bekleyen_listesi:
-        st.markdown(f"**🔴 Bekleyen Ödemeler ({len(bekleyen_listesi)})**")
-        for k, t_obj, tutar, k_kalan in bekleyen_listesi:
-            c1, c2 = st.columns([2.8, 1])
-            c1.markdown(f"<div style='line-height:1.25; padding:4px 0; border-bottom:1px solid rgba(128,128,128,0.2);'><b>{k['gun']}. Gün | {k['banka']}</b> — <span style='color:#ef4444; font-weight:bold;'>{para_fmt(tutar)} ₺</span><br><span style='font-size:11px; opacity:0.8;'>{k['aciklama']} (Kalan: {para_fmt(k_kalan)} ₺)</span></div>", unsafe_allow_html=True)
-            if c2.button("✅ Öde", key=f"bek_{t_obj['id']}", use_container_width=True, type="primary"):
-                supabase.table("taksitler").update({"odendi": 1}).eq("id", t_obj["id"]).execute()
-                log_ekle(kullanici, f"{k['banka']} ({ay_etiketi(secili_ay)}) ÖDENDİ.")
+if bekleyen_listesi:
+    for k, t_obj, tutar, k_kalan_tutar, k_kalan_adet in bekleyen_listesi:
+        r1, r2 = st.columns([3.6, 1])
+        r1.markdown(f"""
+        <div class="midas-scroll">
+            <div class="midas-ana">
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <span style="font-size:16px; font-weight:800; color:#38bdf8; min-width:24px;">{k['gun']}</span>
+                    <div style="line-height:1.2;">
+                        <b style="font-size:13px;">{k['banka']}</b><br>
+                        <span style="font-size:10px; opacity:0.75;">{k['aciklama']}</span>
+                    </div>
+                </div>
+                <div style="text-align:right; white-space:nowrap;">
+                    <b style="font-size:14px; color:#ef4444;">{para_fmt(tutar)} ₺</b><br>
+                    <span style="font-size:10px; opacity:0.6;">◀ Sola kaydır</span>
+                </div>
+            </div>
+            <div class="midas-detay">
+                <div style="text-align:center;"><span style="font-size:10px; opacity:0.8;">KALAN TAKSİT</span><br><b>{k_kalan_adet} Ay</b></div>
+                <div style="text-align:center;"><span style="font-size:10px; opacity:0.8;">KALAN TUTAR</span><br><b style="color:#fbbf24;">{para_fmt(k_kalan_tutar)} ₺</b></div>
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
+        if r2.button("ÖDE", key=f"ode_btn_{t_obj['id']}", use_container_width=True, type="primary"):
+            supabase.table("taksitler").update({"odendi": 1}).eq("id", t_obj["id"]).execute()
+            log_ekle(kullanici, f"{k['banka']} ({ay_etiketi(secili_ay)}) ÖDENDİ.")
+            st.rerun()
+else:
+    st.success(f"🎉 {ay_etiketi_uzun(secili_ay)} ayı için bekleyen ödeme kalmadı!")
+# 5. YAPILAN ÖDEMELER (ALTA AÇILIR MENÜ)
+odenen_toplam_tutar = sum(x[2] for x in odenen_listesi)
+with st.expander(f"✅ YAPILAN ÖDEMELER ({len(odenen_listesi)} Kredi — {para_fmt(odenen_toplam_tutar)} ₺ Ödendi)", expanded=False):
+    if odenen_listesi:
+        for k, t_obj, tutar, k_kalan_tutar, k_kalan_adet in odenen_listesi:
+            oc1, oc2 = st.columns([3.5, 1])
+            oc1.markdown(f"<div style='font-size:12px; padding:4px 0; border-bottom:1px solid rgba(128,128,128,0.2);'><b>{k['gun']}. Gün | {k['banka']}</b> — <span style='color:#22c55e; font-weight:bold;'>{para_fmt(tutar)} ₺</span><br><span style='font-size:10px; opacity:0.75;'>{k['aciklama']} (Kalan: {k_kalan_adet} Ay / {para_fmt(k_kalan_tutar)} ₺)</span></div>", unsafe_allow_html=True)
+            if oc2.button("↩️", key=f"geri_{t_obj['id']}", help="Ödemeyi Geri Al", use_container_width=True):
+                supabase.table("taksitler").update({"odendi": 0}).eq("id", t_obj["id"]).execute()
+                log_ekle(kullanici, f"{k['banka']} ({ay_etiketi(secili_ay)}) geri alındı.")
                 st.rerun()
     else:
-        st.success(f"🎉 {ay_etiketi(secili_ay)} ayı için bekleyen ödeme kalmadı!")
+        st.caption("Bu ay henüz ödenmiş taksit bulunmuyor.")
 
-    if odenen_listesi:
-        with st.expander(f"🟢 Bu Ay Ödenenler ({len(odenen_listesi)} Adet — Görmek için dokunun)", expanded=False):
-            for k, t_obj, tutar, k_kalan in odenen_listesi:
-                c1, c2 = st.columns([2.8, 1])
-                c1.markdown(f"<div style='line-height:1.25; padding:4px 0;'><b>{k['gun']}. Gün | {k['banka']}</b> — <span style='color:#22c55e;'>{para_fmt(tutar)} ₺</span><br><span style='font-size:11px; opacity:0.7;'>{k['aciklama']} (Kalan: {para_fmt(k_kalan)} ₺)</span></div>", unsafe_allow_html=True)
-                if c2.button("↩️ Al", key=f"ode_{t_obj['id']}", use_container_width=True):
-                    supabase.table("taksitler").update({"odendi": 0}).eq("id", t_obj["id"]).execute()
-                    log_ekle(kullanici, f"{k['banka']} ({ay_etiketi(secili_ay)}) geri alındı.")
-                    st.rerun()
-
+# 6. HESABI KAPANAN KREDİLER (ALTA AÇILIR MENÜ)
+with st.expander(f"🏁 HESABI KAPANAN KREDİLER ({len(kapanan_listesi)} Kredi)", expanded=False):
     if kapanan_listesi:
-        with st.expander(f"🏁 Hesabı Kapanan Krediler ({len(kapanan_listesi)} Adet)", expanded=False):
-            for k in kapanan_listesi:
-                st.markdown(f"<div style='background:rgba(34,197,94,0.12); border-left:3px solid #22c55e; padding:6px 10px; margin-bottom:5px; border-radius:4px;'><b>✅ {k['gun']}. Gün | {k['banka']}</b> — BORCU BİTTİ (0 ₺)<br><small>{k['aciklama']}</small></div>", unsafe_allow_html=True)
-else:
-    bas_idx = max(0, min(st.session_state.baslangic_ay_offset, max(0, len(tum_ay_kodlari) - 24)))
-    gorunen_aylar = tum_ay_kodlari[bas_idx:bas_idx + 24]
-    nav1, nav2, nav3 = st.columns([1, 3, 1])
-    if nav1.button("⬅️ Önceki", disabled=(bas_idx == 0), use_container_width=True):
-        st.session_state.baslangic_ay_offset -= 1
-        st.rerun()
-    nav2.markdown(f"<div style='text-align:center; font-weight:bold; padding-top:6px;'>{ay_etiketi(gorunen_aylar[0])} — {ay_etiketi(gorunen_aylar[-1])}</div>", unsafe_allow_html=True)
-    if nav3.button("Sonraki ➡️", disabled=(bas_idx + 24 >= len(tum_ay_kodlari)), use_container_width=True):
-        st.session_state.baslangic_ay_offset += 1
-        st.rerun()
+        for k in kapanan_listesi:
+            st.markdown(f"<div style='background:rgba(34,197,94,0.12); border-left:3px solid #22c55e; padding:6px 10px; margin-bottom:5px; border-radius:4px; font-size:12px;'><b>✅ {k['gun']}. Gün | {k['banka']}</b> — BORCU BİTTİ (0 ₺)<br><span style='opacity:0.8;'>{k['aciklama']}</span></div>", unsafe_allow_html=True)
+    else:
+        st.caption("Henüz borcu tamamen biten kredi bulunmuyor.")
 
-    tablo_satirlari = []
-    aylik_top = {ay: 0.0 for ay in gorunen_aylar}
-    aylik_ode = {ay: 0.0 for ay in gorunen_aylar}
-    aylik_kal = {ay: 0.0 for ay in gorunen_aylar}
-
-    for idx, k in enumerate(aktif_krediler, start=1):
-        k_id = k["id"]
-        k_kalan = sum(float(t["tutar"]) for t in tum_taksitler if t["kredi_id"] == k_id and t["odendi"] == 0)
-        satir = {"SIRA": idx, "GÜN": k["gun"], "BANKA": k["banka"], "AÇIKLAMA": k["aciklama"], "TOPLAM": float(k["toplam_tutar"]), "KALAN": k_kalan}
-        for ay in gorunen_aylar:
-            t_obj = taksit_map.get((k_id, ay))
-            tutar = float(t_obj["tutar"]) if t_obj else 0.0
-            odendi = t_obj["odendi"] if t_obj else 0
-            aylik_top[ay] += tutar
-            if odendi == 1:
-                aylik_ode[ay] += tutar
-            else:
-                aylik_kal[ay] += tutar
-            etiket = ay_etiketi(ay)
-            satir[etiket] = f"✅ {para_fmt(tutar)}" if (odendi == 1 and tutar > 0) else para_fmt(tutar)
-        tablo_satirlari.append(satir)
-
-    ozet_satirlari = [
-        {"AÇIKLAMA": "🟡 AYLIK TOPLAM", **{ay_etiketi(ay): para_fmt(aylik_top[ay]) for ay in gorunen_aylar}},
-        {"AÇIKLAMA": "🟢 AYLIK ÖDEME", **{ay_etiketi(ay): para_fmt(aylik_ode[ay]) for ay in gorunen_aylar}},
-        {"AÇIKLAMA": "🔴 AYLIK KALAN", **{ay_etiketi(ay): para_fmt(aylik_kal[ay]) for ay in gorunen_aylar}},
-    ]
-    st.dataframe(pd.DataFrame(ozet_satirlari), use_container_width=True, hide_index=True)
-    st.dataframe(pd.DataFrame(tablo_satirlari), use_container_width=True, hide_index=True, height=450)
-
-with st.expander("⚙️ Yönetim & Kredi İşlemleri (Ekle / Düzenle / Sil / Geçmiş)", expanded=False):
+# 7. ÜSTTEKİ ⚙️ İKONUNA BASINCA AÇILAN YÖNETİM PANELİ
+if st.session_state.yonetim_acik:
+    st.divider()
+    st.markdown("#### ⚙️ Kredi Ekle / Düzenle / Sil & Yönetim")
     tab1, tab2, tab3, tab4, tab5 = st.tabs(["➕ Yeni", "✏️ Düzenle/Sil", f"📁 Arşiv({len(arsiv_krediler)})", "📜 Geçmiş", "🔑 Şifre"])
     with tab1:
         with st.form("yeni_kredi_form"):
-            f1, f2, f3 = st.columns(3)
-            y_gun = f1.number_input("Gün", min_value=1, max_value=31, value=15)
-            y_banka = f2.text_input("Banka").upper()
-            y_aciklama = f3.text_input("Açıklama").upper()
-            f4, f5, f6, f7 = st.columns(4)
-            y_toplam = f4.number_input("Toplam Tutar", min_value=0.0, step=1000.0)
-            y_aylik = f5.number_input("Aylık Taksit", min_value=0.0, step=100.0)
-            y_vade = f6.number_input("Vade (Ay)", min_value=1, max_value=60, value=12)
-            y_baslangic = f7.selectbox("Başlangıç", tum_ay_kodlari, format_func=ay_etiketi)
-            if st.form_submit_button("Kaydet", type="primary"):
+            y_gun = st.number_input("Ödeme Günü", min_value=1, max_value=31, value=15)
+            y_banka = st.text_input("Banka Adı").upper()
+            y_aciklama = st.text_input("Açıklama").upper()
+            y_toplam = st.number_input("Toplam Tutar", min_value=0.0, step=1000.0)
+            y_aylik = st.number_input("Aylık Taksit", min_value=0.0, step=100.0)
+            y_vade = st.number_input("Taksit Sayısı (Ay)", min_value=1, max_value=60, value=12)
+            y_baslangic = st.selectbox("Başlangıç Ayı", tum_ay_kodlari, format_func=ay_etiketi_uzun)
+            if st.form_submit_button("Krediyi Kaydet", type="primary", use_container_width=True):
                 res = supabase.table("krediler").insert({"gun": y_gun, "banka": y_banka, "aciklama": y_aciklama, "toplam_tutar": y_toplam, "arsivli": 0}).execute()
                 yk_id = res.data[0]["id"]
                 yeni_aylar = ay_uret(y_baslangic, y_vade)
                 supabase.table("taksitler").insert([{"kredi_id": yk_id, "ay_kodu": a, "tutar": y_aylik, "odendi": 0} for a in yeni_aylar]).execute()
                 log_ekle(kullanici, f"Yeni kredi: {y_banka} - {y_aciklama}")
-                st.success("Eklendi!")
+                st.success("Kredi eklendi!")
                 st.rerun()
 
     with tab2:
@@ -283,29 +320,26 @@ with st.expander("⚙️ Yönetim & Kredi İşlemleri (Ekle / Düzenle / Sil / G
             sec_duz_etiket = st.selectbox("Kredi Seç:", list(kredi_sec_duzenle.keys()))
             sec_k_duz = kredi_sec_duzenle[sec_duz_etiket]
             with st.form("kredi_guncelle_form"):
-                dg1, dg2 = st.columns(2)
-                yeni_gun = dg1.number_input("Gün", min_value=1, max_value=31, value=int(sec_k_duz["gun"]))
-                yeni_banka = dg2.text_input("Banka", value=sec_k_duz["banka"]).upper()
-                dg3, dg4 = st.columns(2)
-                yeni_aciklama = dg3.text_input("Açıklama", value=sec_k_duz["aciklama"]).upper()
-                yeni_toplam = dg4.number_input("Toplam", min_value=0.0, value=float(sec_k_duz["toplam_tutar"]), step=1000.0)
-                if st.form_submit_button("Bilgileri Güncelle", type="primary"):
+                yeni_gun = st.number_input("Gün", min_value=1, max_value=31, value=int(sec_k_duz["gun"]))
+                yeni_banka = st.text_input("Banka", value=sec_k_duz["banka"]).upper()
+                yeni_aciklama = st.text_input("Açıklama", value=sec_k_duz["aciklama"]).upper()
+                yeni_toplam = st.number_input("Toplam", min_value=0.0, value=float(sec_k_duz["toplam_tutar"]), step=1000.0)
+                if st.form_submit_button("Bilgileri Güncelle", type="primary", use_container_width=True):
                     supabase.table("krediler").update({"gun": yeni_gun, "banka": yeni_banka, "aciklama": yeni_aciklama, "toplam_tutar": yeni_toplam}).eq("id", sec_k_duz["id"]).execute()
                     log_ekle(kullanici, f"Güncellendi: {yeni_banka}")
                     st.rerun()
 
             kredi_taksitleri = sorted([t for t in tum_taksitler if t["kredi_id"] == sec_k_duz["id"]], key=lambda x: x["ay_kodu"])
             if kredi_taksitleri:
-                tc1, tc2, tc3 = st.columns([1.5, 1.5, 1])
-                sec_taksit = tc1.selectbox("Ay:", kredi_taksitleri, format_func=lambda t: f"{ay_etiketi(t['ay_kodu'])} ({para_fmt(t['tutar'])} ₺)")
-                yeni_taksit_tutar = tc2.number_input("Yeni Tutar:", min_value=0.0, value=float(sec_taksit["tutar"]), step=100.0)
-                if tc3.button("Kaydet", use_container_width=True):
+                sec_taksit = st.selectbox("Taksit Ayı:", kredi_taksitleri, format_func=lambda t: f"{ay_etiketi_uzun(t['ay_kodu'])} ({para_fmt(t['tutar'])} ₺)")
+                yeni_taksit_tutar = st.number_input("Yeni Tutar:", min_value=0.0, value=float(sec_taksit["tutar"]), step=100.0)
+                if st.button("Taksit Tutarını Kaydet", use_container_width=True):
                     supabase.table("taksitler").update({"tutar": yeni_taksit_tutar}).eq("id", sec_taksit["id"]).execute()
                     log_ekle(kullanici, f"{sec_k_duz['banka']} ({ay_etiketi(sec_taksit['ay_kodu'])}) tutar değişti.")
                     st.rerun()
 
             sil_onay = st.checkbox("Kalıcı silmeyi onayla")
-            if st.button("🗑️ Krediyi Sil", disabled=not sil_onay):
+            if st.button("🗑️ Krediyi Sil", disabled=not sil_onay, use_container_width=True):
                 supabase.table("taksitler").delete().eq("kredi_id", sec_k_duz["id"]).execute()
                 supabase.table("krediler").delete().eq("id", sec_k_duz["id"]).execute()
                 log_ekle(kullanici, f"Silindi: {sec_k_duz['banka']}")
@@ -315,15 +349,15 @@ with st.expander("⚙️ Yönetim & Kredi İşlemleri (Ekle / Düzenle / Sil / G
         if aktif_krediler:
             kredi_sec_arsiv = {f"{k['gun']}. Gün | {k['banka']} - {k['aciklama']}": k for k in aktif_krediler}
             sec_ar_etiket = st.selectbox("Arşive Gönder:", list(kredi_sec_arsiv.keys()))
-            if st.button("📥 Arşive Al"):
+            if st.button("📥 Arşive Al", use_container_width=True):
                 sec_k = kredi_sec_arsiv[sec_ar_etiket]
                 supabase.table("krediler").update({"arsivli": 1}).eq("id", sec_k["id"]).execute()
                 st.rerun()
         if arsiv_krediler:
             for ak in arsiv_krediler:
-                ac1, ac2 = st.columns([4, 1])
+                ac1, ac2 = st.columns([3, 1])
                 ac1.write(f"**{ak['gun']}. Gün | {ak['banka']}**")
-                if ac2.button("📤 Geri Al", key=f"geri_{ak['id']}"):
+                if ac2.button("📤", key=f"geri_{ak['id']}"):
                     supabase.table("krediler").update({"arsivli": 0}).eq("id", ak["id"]).execute()
                     st.rerun()
 
@@ -335,7 +369,7 @@ with st.expander("⚙️ Yönetim & Kredi İşlemleri (Ekle / Düzenle / Sil / G
 
     with tab5:
         yeni_sifre = st.text_input("Yeni Şifre:", type="password")
-        if st.button("Güncelle"):
+        if st.button("Şifreyi Güncelle", use_container_width=True):
             if len(yeni_sifre) >= 4:
                 supabase.table("kullanicilar").update({"sifre": yeni_sifre}).eq("kullanici_adi", kullanici).execute()
                 st.success("Güncellendi!")
