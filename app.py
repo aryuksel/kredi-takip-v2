@@ -414,7 +414,7 @@ if st.session_state.yonetim_acik:
                 sec_k = kredi_sec_arsiv[sec_ar_etiket]
                 supabase.table("krediler").update({"arsivli": 1}).eq("id", sec_k["id"]).execute()
                 st.rerun()
-            if arsiv_krediler:
+        if arsiv_krediler:
             for ak in arsiv_krediler:
                 ac1, ac2 = st.columns([3, 1])
                 ac1.write(f"**{ak['gun']}. Gün | {ak['banka']}**")
