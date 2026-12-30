@@ -273,9 +273,9 @@ for k in aktif_krediler:
     k_kalan_tutar = sum(float(t["tutar"]) for t in k_taksitler)
     k_kalan_adet = len(k_taksitler)
     if k_kalan_tutar == 0:
-        top_adet = len(tum_k_taksitler)
         ort_taksit = (float(tum_k_taksitler[0]["tutar"]) if tum_k_taksitler else 0.0)
-        top_odenen = sum(float(t["tutar"]) for t in tum_k_taksitler)
+        top_odenen = float(k["toplam_tutar"]) if float(k["toplam_tutar"]) > 0 else sum(float(t["tutar"]) for t in tum_k_taksitler)
+        top_adet = round(top_odenen / ort_taksit) if ort_taksit > 0 else len(tum_k_taksitler)
         kapanan_listesi.append((k, top_adet, ort_taksit, top_odenen))
         continue
     t_obj = taksit_map.get((k["id"], secili_ay))
