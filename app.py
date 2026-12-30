@@ -3,11 +3,11 @@ import pandas as pd
 from supabase import create_client
 from datetime import datetime, timedelta
 
-st.set_page_config(page_title="Yükselen Soft - Kredi Takip V2.2", layout="wide", page_icon="💳")
+st.set_page_config(page_title="Yükselen Soft - Kredi Takip V2.3", layout="wide", page_icon="💳")
 
 PROJE_ID = "ltxahuaznchnyrcxygko"
 SUPABASE_URL = "https://" + PROJE_ID + ".supabase.co"
-SUPABASE_KEY = "BURAYA_PUBLISHABLE_KEY_YAPISTIR"
+SUPABASE_KEY = "sb_publishable_5uf8DTBWZtHFWSoz6NO_kg_Y636l9JL"
 
 @st.cache_resource
 def db_baglan():
@@ -45,8 +45,15 @@ def log_ekle(kullanici, detay):
 def para_fmt(val):
     return f"{val:,.0f}".replace(",", ".")
 
+# Arka plana alınca oturumun kapanmaması için URL oturum kontrolü
 if "giris_yapan" not in st.session_state:
     st.session_state.giris_yapan = None
+
+if not st.session_state.giris_yapan and "oturum" in st.query_params:
+    kayitli_user = st.query_params["oturum"]
+    if kayitli_user in ["Ali Rükneddin Yüksel", "Mehmet Yüksel"]:
+        st.session_state.giris_yapan = kayitli_user
+
 if "baslangic_ay_offset" not in st.session_state:
     st.session_state.baslangic_ay_offset = 0
 
@@ -57,14 +64,17 @@ if not st.session_state.giris_yapan:
         st.markdown("<h2 style='text-align: center;'>💳 Kredi Takip Girişi</h2>", unsafe_allow_html=True)
         kullanici_sec = st.selectbox("Kullanıcı Seçiniz:", ["Ali Rükneddin Yüksel", "Mehmet Yüksel"])
         sifre_gir = st.text_input("Şifreniz:", type="password")
+        beni_hatirla = st.checkbox("Oturumu Açık Tut (Arka planda kapanmasın)", value=True)
         if st.button("Giriş Yap", use_container_width=True, type="primary"):
             res = supabase.table("kullanicilar").select("*").eq("kullanici_adi", kullanici_sec).execute()
             if res.data and res.data[0]["sifre"] == sifre_gir:
                 st.session_state.giris_yapan = kullanici_sec
+                if beni_hatirla:
+                    st.query_params["oturum"] = kullanici_sec
                 st.rerun()
             else:
                 st.error("Hatalı şifre girdiniz!")
-        st.markdown("<div style='text-align: center; color: gray; font-size: 13px; margin-top: 20px;'><b>YÜKSELEN SOFT</b><br><i>Hazırlayan: Ali Rükneddin Yüksel</i><br>© 2027 - Ver: 2.2 Mobil & Bulut</div>", unsafe_allow_html=True)
+        st.markdown("<div style='text-align: center; color: gray; font-size: 13px; margin-top: 20px;'><b>YÜKSELEN SOFT</b><br><i>Hazırlayan: Ali Rükneddin Yüksel</i><br>© 2027 - Ver: 2.3 Mobil & Bulut</div>", unsafe_allow_html=True)
     st.stop()
 
 kullanici = st.session_state.giris_yapan
@@ -72,9 +82,10 @@ simdi = tr_simdi()
 bugun_gun = simdi.day
 bu_ay_kodu = simdi.strftime("%Y-%m")
 ust_c1, ust_c2 = st.columns([3, 1])
-ust_c1.markdown(f"#### 💳 Yükselen Soft (Ver: 2.2) — 👤 {kullanici}")
+ust_c1.markdown(f"#### 💳 Yükselen Soft (Ver: 2.3) — 👤 {kullanici}")
 if ust_c2.button("🚪 Çıkış", use_container_width=True):
     st.session_state.giris_yapan = None
+    st.query_params.clear()
     st.rerun()
 
 krediler_res = supabase.table("krediler").select("*").order("gun").order("id").execute()
@@ -86,6 +97,7 @@ aktif_krediler = [k for k in tum_krediler if k.get("arsivli", 0) == 0]
 arsiv_krediler = [k for k in tum_krediler if k.get("arsivli", 0) == 1]
 taksit_map = {(t["kredi_id"], t["ay_kodu"]): t for t in tum_taksitler}
 
+# 1. GÜN İÇİ ÖDEME UYARISI VE HIZLI ONAY
 bugunku_odemeler = []
 for k in aktif_krediler:
     if k["gun"] == bugun_gun:
@@ -104,6 +116,7 @@ if bugunku_odemeler:
             log_ekle(kullanici, f"[Günlük Uyarıdan Hızlı Ödeme] {k['banka']} ({ay_etiketi(bu_ay_kodu)}) taksitini ÖDENDİ yaptı.")
             st.rerun()
 
+# 2. KOMPAKT GENEL ÖZET
 genel_cekilen = sum(float(k["toplam_tutar"]) for k in tum_krediler)
 genel_kalan = sum(float(t["tutar"]) for t in tum_taksitler if t["odendi"] == 0)
 genel_odenen = genel_cekilen - genel_kalan
@@ -120,33 +133,57 @@ tum_ay_kodlari = sorted(list(set(t["ay_kodu"] for t in tum_taksitler)))
 if not tum_ay_kodlari:
     tum_ay_kodlari = ay_uret("2026-10", 24)
 
-if "secili_ay" not in st.session_state or st.session_state.secili_ay not in tum_ay_kodlari:
-    st.session_state.secili_ay = bu_ay_kodu if bu_ay_kodu in tum_ay_kodlari else tum_ay_kodlari[0]
+if "secili_ay_idx" not in st.session_state:
+    st.session_state.secili_ay_idx = tum_ay_kodlari.index(bu_ay_kodu) if bu_ay_kodu in tum_ay_kodlari else 0
+st.session_state.secili_ay_idx = max(0, min(st.session_state.secili_ay_idx, len(tum_ay_kodlari) - 1))
 
-gorunum = st.radio("Ekran Modu:", ["📱 Mobil Liste (Sağa-Sola Kaydırmalı Aylar)", "💻 Geniş Tablo (PC Görünümü)"], horizontal=True)
+gorunum = st.radio("Görünüm:", ["📱 Mobil Akıllı Liste", "💻 Geniş Tablo (PC)"], horizontal=True)
 
 if gorunum.startswith("📱"):
-    secili_ay = st.segmented_control(
-        "Aylar (Sağa-Sola Kaydırın):",
-        options=tum_ay_kodlari,
-        default=st.session_state.secili_ay,
-        format_func=lambda x: f"📍 {ay_etiketi(x)}" if x == bu_ay_kodu else ay_etiketi(x)
-    )
-    if secili_ay:
-        st.session_state.secili_ay = secili_ay
-    else:
-        secili_ay = st.session_state.secili_ay
+    # TEK SATIRLIK AKILLI AY GEÇİŞ ÇUBUĞU
+    ay_c1, ay_c2, ay_c3 = st.columns([1, 2, 1])
+    if ay_c1.button("⬅️ Önceki", disabled=(st.session_state.secili_ay_idx == 0), use_container_width=True):
+        st.session_state.secili_ay_idx -= 1
+        st.rerun()
 
+    secilen_ay_dropdown = ay_c2.selectbox(
+        "Ay Seçimi",
+        range(len(tum_ay_kodlari)),
+        index=st.session_state.secili_ay_idx,
+        format_func=lambda idx: f"📍 {ay_etiketi(tum_ay_kodlari[idx])} (Bu Ay)" if tum_ay_kodlari[idx] == bu_ay_kodu else ay_etiketi(tum_ay_kodlari[idx]),
+        label_visibility="collapsed"
+    )
+    if secilen_ay_dropdown != st.session_state.secili_ay_idx:
+        st.session_state.secili_ay_idx = secilen_ay_dropdown
+        st.rerun()
+
+    if ay_c3.button("Sonraki ➡️", disabled=(st.session_state.secili_ay_idx >= len(tum_ay_kodlari) - 1), use_container_width=True):
+        st.session_state.secili_ay_idx += 1
+        st.rerun()
+
+    secili_ay = tum_ay_kodlari[st.session_state.secili_ay_idx]
+
+    # AYLIK ÖZET VE İLERLEME ÇUBUĞU
     ay_top = sum(float(t["tutar"]) for t in tum_taksitler if t["ay_kodu"] == secili_ay)
     ay_ode = sum(float(t["tutar"]) for t in tum_taksitler if t["ay_kodu"] == secili_ay and t["odendi"] == 1)
     ay_kal = ay_top - ay_ode
+    yuzde = int((ay_ode / ay_top) * 100) if ay_top > 0 else 100
 
-    st.info(f"**{ay_etiketi(secili_ay)} Özeti:** Toplam: **{para_fmt(ay_top)} ₺** | 🟢 Ödenen: **{para_fmt(ay_ode)} ₺** | 🔴 Kalan: **{para_fmt(ay_kal)} ₺**")
+    st.info(f"**{ay_etiketi(secili_ay)} Özeti:** Toplam: **{para_fmt(ay_top)} ₺** | 🟢 Ödenen: **{para_fmt(ay_ode)} ₺** | 🔴 Kalan: **{para_fmt(ay_kal)} ₺** (%{yuzde})")
+    st.progress(min(1.0, max(0.0, yuzde / 100.0)))
+
+    # HAREKETLİ HIZLI FİLTRELER
+    f_c1, f_c2 = st.columns([1.4, 1])
+    durum_filtre = f_c1.selectbox("Durum Filtresi:", ["Tümü", "🔴 Bekleyenler", "🟢 Ödenenler"], label_visibility="collapsed")
+    bankalar = ["Tüm Bankalar"] + sorted(list(set(k["banka"] for k in aktif_krediler)))
+    banka_filtre = f_c2.selectbox("Banka Filtresi:", bankalar, label_visibility="collapsed")
 
     devam_edenler = []
     kapananlar = []
 
     for k in aktif_krediler:
+        if banka_filtre != "Tüm Bankalar" and k["banka"] != banka_filtre:
+            continue
         k_kalan = sum(float(t["tutar"]) for t in tum_taksitler if t["kredi_id"] == k["id"] and t["odendi"] == 0)
         if k_kalan == 0:
             kapananlar.append(k)
@@ -158,6 +195,10 @@ if gorunum.startswith("📱"):
         tutar = float(t_obj["tutar"]) if t_obj else 0.0
         if tutar > 0:
             odendi = t_obj["odendi"]
+            if durum_filtre == "🔴 Bekleyenler" and odendi == 1:
+                continue
+            if durum_filtre == "🟢 Ödenenler" and odendi == 0:
+                continue
             durum_ikon = "🟢 ÖDENDİ" if odendi == 1 else "🔴 BEKLİYOR"
             with st.container(border=True):
                 c1, c2 = st.columns([2.3, 1.2])
@@ -170,7 +211,7 @@ if gorunum.startswith("📱"):
                     log_ekle(kullanici, f"{k['banka']} ({ay_etiketi(secili_ay)}) taksitini {'ÖDENDİ' if yeni_d==1 else 'ÖDENMEDİ'} yaptı.")
                     st.rerun()
 
-    if kapananlar:
+    if kapananlar and durum_filtre != "🔴 Bekleyenler":
         st.markdown("##### 🏁 Hesabı Kapanan Krediler (Borcu Sıfırlananlar)")
         for k in kapananlar:
             t_obj = taksit_map.get((k["id"], secili_ay))
@@ -225,7 +266,7 @@ else:
     st.dataframe(pd.DataFrame(tablo_satirlari), use_container_width=True, hide_index=True, height=450)
 
 st.divider()
-tab1, tab2, tab3, tab4 = st.tabs(["➕ Yeni Kredi (48 Ay)", f"📁 Arşiv ({len(arsiv_krediler)})", "📜 İşlem Geçmişi", "🔑 Şifre"])
+tab1, tab2, tab3, tab4, tab5 = st.tabs(["➕ Yeni Kredi", "✏️ Düzenle / Sil", f"📁 Arşiv ({len(arsiv_krediler)})", "📜 Geçmiş", "🔑 Şifre"])
 
 with tab1:
     with st.form("yeni_kredi_form"):
@@ -236,7 +277,7 @@ with tab1:
         f4, f5, f6, f7 = st.columns(4)
         y_toplam = f4.number_input("Toplam Çekilen Tutar", min_value=0.0, step=1000.0)
         y_aylik = f5.number_input("Aylık Taksit Tutarı", min_value=0.0, step=100.0)
-        y_vade = f6.number_input("Taksit Sayısı", min_value=1, max_value=60, value=12)
+        y_vade = f6.number_input("Taksit Sayısı (48 Aya Kadar)", min_value=1, max_value=60, value=12)
         y_baslangic = f7.selectbox("İlk Taksit Ayı", tum_ay_kodlari, format_func=ay_etiketi)
         if st.form_submit_button("Krediyi Buluta Kaydet", type="primary"):
             res = supabase.table("krediler").insert({"gun": y_gun, "banka": y_banka, "aciklama": y_aciklama, "toplam_tutar": y_toplam, "arsivli": 0}).execute()
@@ -248,6 +289,47 @@ with tab1:
             st.rerun()
 
 with tab2:
+    if tum_krediler:
+        kredi_sec_duzenle = {f"{k['gun']}. Gün | {k['banka']} - {k['aciklama']}": k for k in tum_krediler}
+        sec_duz_etiket = st.selectbox("Düzenlenecek veya Silinecek Kredi:", list(kredi_sec_duzenle.keys()))
+        sec_k_duz = kredi_sec_duzenle[sec_duz_etiket]
+
+        st.markdown("##### 1. Kredi Genel Bilgilerini Güncelle")
+        with st.form("kredi_guncelle_form"):
+            dg1, dg2 = st.columns(2)
+            yeni_gun = dg1.number_input("Ödeme Günü", min_value=1, max_value=31, value=int(sec_k_duz["gun"]))
+            yeni_banka = dg2.text_input("Banka Adı", value=sec_k_duz["banka"]).upper()
+            dg3, dg4 = st.columns(2)
+            yeni_aciklama = dg3.text_input("Açıklama", value=sec_k_duz["aciklama"]).upper()
+            yeni_toplam = dg4.number_input("Toplam Çekilen Tutar", min_value=0.0, value=float(sec_k_duz["toplam_tutar"]), step=1000.0)
+            if st.form_submit_button("Bilgileri Güncelle", type="primary"):
+                supabase.table("krediler").update({"gun": yeni_gun, "banka": yeni_banka, "aciklama": yeni_aciklama, "toplam_tutar": yeni_toplam}).eq("id", sec_k_duz["id"]).execute()
+                log_ekle(kullanici, f"Kredi bilgileri güncellendi: {yeni_banka} - {yeni_aciklama}")
+                st.success("Kredi bilgileri güncellendi!")
+                st.rerun()
+
+        st.markdown("##### 2. Tekil Taksit Tutarını Düzenle")
+        kredi_taksitleri = sorted([t for t in tum_taksitler if t["kredi_id"] == sec_k_duz["id"]], key=lambda x: x["ay_kodu"])
+        if kredi_taksitleri:
+            tc1, tc2, tc3 = st.columns([1.5, 1.5, 1])
+            sec_taksit = tc1.selectbox("Taksit Ayı:", kredi_taksitleri, format_func=lambda t: f"{ay_etiketi(t['ay_kodu'])} ({para_fmt(t['tutar'])} ₺)")
+            yeni_taksit_tutar = tc2.number_input("Yeni Taksit Tutarı (₺):", min_value=0.0, value=float(sec_taksit["tutar"]), step=100.0)
+            if tc3.button("Tutarı Kaydet", use_container_width=True):
+                supabase.table("taksitler").update({"tutar": yeni_taksit_tutar}).eq("id", sec_taksit["id"]).execute()
+                log_ekle(kullanici, f"{sec_k_duz['banka']} ({ay_etiketi(sec_taksit['ay_kodu'])}) taksit tutarı {para_fmt(yeni_taksit_tutar)} ₺ yapıldı.")
+                st.success("Taksit tutarı güncellendi!")
+                st.rerun()
+
+        st.markdown("##### 3. Krediyi Kalıcı Olarak Sil")
+        sil_onay = st.checkbox("Bu krediyi ve tüm taksitlerini kalıcı olarak silmek istiyorum.")
+        if st.button("🗑️ Krediyi Kalıcı Sil", disabled=not sil_onay):
+            supabase.table("taksitler").delete().eq("kredi_id", sec_k_duz["id"]).execute()
+            supabase.table("krediler").delete().eq("id", sec_k_duz["id"]).execute()
+            log_ekle(kullanici, f"Kredi kalıcı olarak silindi: {sec_k_duz['banka']} - {sec_k_duz['aciklama']}")
+            st.warning("Kredi tamamen silindi!")
+            st.rerun()
+
+with tab3:
     if aktif_krediler:
         kredi_sec_arsiv = {f"{k['gun']}. Gün | {k['banka']} - {k['aciklama']}": k for k in aktif_krediler}
         sec_ar_etiket = st.selectbox("Arşive Gönderilecek Kredi:", list(kredi_sec_arsiv.keys()))
@@ -265,13 +347,13 @@ with tab2:
                 log_ekle(kullanici, f"Arşivden geri alındı: {ak['banka']} - {ak['aciklama']}")
                 st.rerun()
 
-with tab3:
+with tab4:
     loglar = supabase.table("islem_loglari").select("*").order("id", desc=True).limit(30).execute().data
     for lg in loglar:
         zaman = lg["tarih_saat"][:16].replace("T", " ")
         st.text(f"[{zaman}] 👤 {lg['kullanici']}: {lg['islem_detayi']}")
 
-with tab4:
+with tab5:
     yeni_sifre = st.text_input("Yeni Şifrenizi Giriniz:", type="password")
     if st.button("Şifremi Güncelle"):
         if len(yeni_sifre) >= 4:
