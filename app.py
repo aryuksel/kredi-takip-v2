@@ -428,6 +428,7 @@ with st.expander(f"🏁 HESABI KAPANAN KREDİLER ({len(kapanan_listesi)} Kredi)"
             """, unsafe_allow_html=True)
     else:
         st.caption("Henüz borcu tamamen biten kredi bulunmuyor.")
+
 # 8. YÖNETİM & TEMA SEÇİMİ PANELİ
 if st.session_state.yonetim_acik:
     st.divider()
