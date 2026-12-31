@@ -2,6 +2,8 @@ import streamlit as st
 import pandas as pd
 from supabase import create_client
 from datetime import datetime, timedelta
+import io
+from fpdf import FPDF
 
 st.set_page_config(page_title="Yükselen Soft - Kredi Takip V2.8", layout="wide", page_icon="💳")
 
