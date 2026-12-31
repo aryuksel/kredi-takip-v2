@@ -58,15 +58,16 @@ if "yonetim_acik" not in st.session_state:
 
 koyu_mu = (st.session_state.tema == "koyu")
 
-# Tema Renk Paleti (Hem Aydınlık Hem Koyu Temada Yüksek Kontrast)
-bg_ana = "#0f172a" if koyu_mu else "#f8fafc"
+# Tema Renk Paleti (Gündüz & Gece Tam Uyumlu)
+bg_ana = "#0f172a" if koyu_mu else "#f1f5f9"
 txt_ana = "#f8fafc" if koyu_mu else "#0f172a"
-txt_alt = "#94a3b8" if koyu_mu else "#475569"
+txt_alt = "#94a3b8" if koyu_mu else "#334155"
 kart_bg = "#1e293b" if koyu_mu else "#ffffff"
 kart_border = "#334155" if koyu_mu else "#cbd5e1"
 yesil_renk = "#4ade80" if koyu_mu else "#15803d"
 kirmizi_renk = "#f87171" if koyu_mu else "#dc2626"
 mavi_renk = "#38bdf8" if koyu_mu else "#0284c7"
+input_bg = "#1e293b" if koyu_mu else "#ffffff"
 
 st.markdown(f"""
 <style>
@@ -74,7 +75,16 @@ st.markdown(f"""
     .block-container {{ padding-top: 3.1rem !important; padding-bottom: 2rem !important; max-width: 750px; }}
     [data-testid="stHorizontalBlock"] {{ flex-wrap: nowrap !important; align-items: stretch !important; gap: 0.35rem !important; }}
     [data-testid="stColumn"] {{ min-width: 0 !important; display: flex; flex-direction: column; justify-content: center; }}
+    
+    /* Gündüz/Gece Form Etiketleri, Sekmeler ve Input Kutuları Tam Kontrast */
+    label, label p, .stTabs [data-baseweb="tab"], [data-testid="stExpander"] summary p {{
+        color: {txt_ana} !important; font-weight: 600 !important;
+    }}
+    input, [data-baseweb="select"] > div {{
+        background-color: {input_bg} !important; color: {txt_ana} !important; border-color: {kart_border} !important;
+    }}
     .stButton > button {{ height: 38px !important; padding: 0 6px !important; font-weight: 700 !important; border-radius: 8px !important; }}
+    
     .midas-scroll {{
         display: flex; overflow-x: auto; scroll-snap-type: x mandatory;
         border: 1px solid {kart_border}; border-radius: 10px;
@@ -92,19 +102,21 @@ st.markdown(f"""
         display: flex; justify-content: space-around; align-items: center;
         padding: 8px 10px; border-left: 3px solid #3b82f6; box-sizing: border-box;
     }}
-    .makara-cerceve {{
-        border: 1px solid {mavi_renk}; border-radius: 10px;
-        padding: 6px; text-align: center; background: {kart_bg};
+    /* Kaydırmalı (Scroll) Makara Ay Kutusu */
+    .makara-scroll-kutu {{
+        height: 122px; overflow-y: auto; scroll-snap-type: y mandatory;
+        border: 1px solid {mavi_renk}; border-radius: 10px; background: {kart_bg};
+        padding: 4px; text-align: center;
     }}
-    .makara-cerceve button {{
-        height: 24px !important; min-height: 24px !important; font-size: 11px !important;
-        background: transparent !important; border: none !important; color: {txt_alt} !important;
-        padding: 0 !important; margin: 0 !important;
+    .makara-scroll-kutu a {{
+        display: block; scroll-snap-align: center; text-decoration: none !important;
+        padding: 6px 4px; margin: 2px 0; border-radius: 6px;
+        font-size: 12px; color: {txt_alt} !important; font-weight: 600;
     }}
-    .makara-aktif {{
-        font-size: 15px; font-weight: 800; color: {mavi_renk}; text-align: center;
-        border-top: 1px solid {kart_border}; border-bottom: 1px solid {kart_border};
-        padding: 4px 0; margin: 3px 0;
+    .makara-scroll-kutu a.aktif-ay {{
+        font-size: 15px !important; font-weight: 900 !important;
+        color: {mavi_renk} !important; background: rgba(56,189,248,0.16);
+        border-top: 1px solid {mavi_renk}; border-bottom: 1px solid {mavi_renk};
     }}
 </style>
 """, unsafe_allow_html=True)
@@ -228,16 +240,18 @@ tum_ay_kodlari = sorted(list(set(t["ay_kodu"] for t in tum_taksitler)))
 if not tum_ay_kodlari:
     tum_ay_kodlari = ay_uret("2026-10", 24)
 
+# URL'den gelen ay seçimini yakala
+if "ay" in st.query_params and st.query_params["ay"] in tum_ay_kodlari:
+    st.session_state.secili_ay_idx = tum_ay_kodlari.index(st.query_params["ay"])
+
 if "secili_ay_idx" not in st.session_state:
     st.session_state.secili_ay_idx = tum_ay_kodlari.index(bu_ay_kodu) if bu_ay_kodu in tum_ay_kodlari else 0
 st.session_state.secili_ay_idx = max(0, min(st.session_state.secili_ay_idx, len(tum_ay_kodlari) - 1))
 
 idx_cur = st.session_state.secili_ay_idx
 secili_ay = tum_ay_kodlari[idx_cur]
-onceki_yazi = ay_etiketi_uzun(tum_ay_kodlari[idx_cur - 1]) if idx_cur > 0 else "—"
-sonraki_yazi = ay_etiketi_uzun(tum_ay_kodlari[idx_cur + 1]) if idx_cur < len(tum_ay_kodlari) - 1 else "—"
 
-# 3. ORTA BÖLÜM: "İŞLEM AYINI SEÇİNİZ" MAKARA MENÜ | SAĞDA UYARI KUTUSU
+# 3. EŞİT YÜKSEKLİKLİ SİMETRİK ORTA BÖLÜM
 bugunku_odemeler = []
 gecmis_kalanlar = []
 aktif_id_set = {k["id"]: k for k in aktif_krediler}
@@ -258,23 +272,17 @@ gecmis_kalanlar.sort(key=lambda x: (x[1]["ay_kodu"], x[0]["gun"]))
 mid_sol, mid_sag = st.columns([1.05, 1.35])
 
 with mid_sol:
-    st.markdown(f"<div style='text-align:center; font-size:10px; font-weight:800; color:{txt_alt}; letter-spacing:0.5px; margin-bottom:3px;'>İŞLEM AYINI SEÇİNİZ</div>", unsafe_allow_html=True)
-    with st.container(border=True):
-        if idx_cur > 0:
-            if st.button(f"▲ {onceki_yazi}", key="mak_up", use_container_width=True):
-                st.session_state.secili_ay_idx -= 1
-                st.rerun()
-        else:
-            st.markdown(f"<div style='text-align:center; font-size:10px; color:{txt_alt};'>—</div>", unsafe_allow_html=True)
-
-        st.markdown(f'<div class="makara-aktif">{ay_etiketi_uzun(secili_ay)}</div>', unsafe_allow_html=True)
-
-        if idx_cur < len(tum_ay_kodlari) - 1:
-            if st.button(f"▼ {sonraki_yazi}", key="mak_dn", use_container_width=True):
-                st.session_state.secili_ay_idx += 1
-                st.rerun()
-        else:
-            st.markdown(f"<div style='text-align:center; font-size:10px; color:{txt_alt};'>—</div>", unsafe_allow_html=True)
+    st.markdown(f"<div style='text-align:center; font-size:10px; font-weight:800; color:{txt_alt}; letter-spacing:0.5px; margin-bottom:4px;'>İŞLEM AYINI SEÇİNİZ</div>", unsafe_allow_html=True)
+    # Mevcut ay ortada, bir üstü önceki ay, bir altı sonraki ay görünür ve parmakla kaydırılır
+    bas_mak = max(0, idx_cur - 1)
+    sirali_makara = tum_ay_kodlari[bas_mak:] + tum_ay_kodlari[:bas_mak]
+    oturum_param = f"oturum={kullanici}&" if "oturum" in st.query_params else ""
+    makara_html = '<div class="makara-scroll-kutu">'
+    for ak in sirali_makara:
+        sinif = "aktif-ay" if ak == secili_ay else ""
+        makara_html += f'<a href="?{oturum_param}ay={ak}" target="_self" class="{sinif}">{ay_etiketi_uzun(ak)}</a>'
+    makara_html += '</div>'
+    st.markdown(makara_html, unsafe_allow_html=True)
 
 with mid_sag:
     if bugunku_odemeler:
