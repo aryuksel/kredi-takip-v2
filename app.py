@@ -186,7 +186,7 @@ genel_odenen = genel_cekilen - genel_kalan
 oturum_q = f"oturum={kullanici}&" if "oturum" in st.query_params else ""
 ay_q = f"ay={st.session_state.get('secili_ay_kodu', bu_ay_kodu)}&"
 yeni_detay_val = "0" if st.session_state.kalan_detay_acik else "1"
-btn_etiket = "✖️<br>Kapat" if st.session_state.kalan_detay_acik else "📊 Detay<br>İçin Dokun"
+btn_etiket = "✖️ Detayı<br>Kapat" if st.session_state.kalan_detay_acik else "📊 Detay<br>İçin Dokun"
 
 st.markdown(f"""
 <div style="display:flex; border:1px solid {kart_border}; border-radius:10px; background:{kart_bg}; overflow:hidden; margin-bottom:8px; align-items:stretch;">
