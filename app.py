@@ -203,18 +203,11 @@ if st.session_state.kalan_detay_acik:
                 ay_ozet_dict[ak] = {"adet": 0, "tutar": 0.0}
             ay_ozet_dict[ak]["adet"] += 1
             ay_ozet_dict[ak]["tutar"] += float(t["tutar"])
-
     sirali_kalan_aylar = sorted(ay_ozet_dict.keys())
     satirlar_html = ""
     for ak in sirali_kalan_aylar:
         bilgi = ay_ozet_dict[ak]
-        satirlar_html += f"""
-        <div style="display:flex; justify-content:space-between; padding:7px 10px; border-bottom:1px solid {kart_border}; font-size:12px; color:{txt_ana};">
-            <span style="width:42%; font-weight:700;">{ay_etiketi_uzun(ak)}</span>
-            <span style="width:26%; text-align:center; color:{mavi_renk}; font-weight:700;">{bilgi['adet']} Kredi</span>
-            <span style="width:32%; text-align:right; color:{kirmizi_renk}; font-weight:700;">{para_fmt(bilgi['tutar'])} ₺</span>
-        </div>
-        """
+        satirlar_html += f'<div style="display:flex; justify-content:space-between; padding:7px 10px; border-bottom:1px solid {kart_border}; font-size:12px; color:{txt_ana};"><span style="width:42%; font-weight:700;">{ay_etiketi_uzun(ak)}</span><span style="width:26%; text-align:center; color:{mavi_renk}; font-weight:700;">{bilgi["adet"]} Kredi</span><span style="width:32%; text-align:right; color:{kirmizi_renk}; font-weight:700;">{para_fmt(bilgi["tutar"])} ₺</span></div>'
     if not satirlar_html:
         satirlar_html = f"<div style='padding:12px; text-align:center; color:{yesil_renk};'>Tüm taksitler ödenmiş!</div>"
 
