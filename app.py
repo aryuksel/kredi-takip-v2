@@ -175,32 +175,28 @@ aktif_krediler = [k for k in tum_krediler if k.get("arsivli", 0) == 0]
 arsiv_krediler = [k for k in tum_krediler if k.get("arsivli", 0) == 1]
 taksit_map = {(t["kredi_id"], t["ay_kodu"]): t for t in tum_taksitler}
 
-# 2. GENEL DURUM KARTI (Çiziminizdeki gibi: Sol Çekilen/Ödenen | Sağ Büyük KALAN + Detay Butonu)
+# 2. SİMETRİK TEK PARÇA GENEL DURUM ŞERİDİ
 genel_cekilen = sum(float(k["toplam_tutar"]) for k in tum_krediler)
 genel_kalan = sum(float(t["tutar"]) for t in tum_taksitler if t["odendi"] == 0)
 genel_odenen = genel_cekilen - genel_kalan
 
-gd_sol, gd_sag = st.columns([1.45, 1.15])
-with gd_sol:
+gd_ana, gd_btn = st.columns([3.4, 1.0])
+with gd_ana:
     st.markdown(f"""
-    <div style="border:1px solid {kart_border}; border-radius:10px; padding:9px 11px; background:{kart_bg}; height:100%;">
-      <div style="font-size:10px; color:{txt_alt}; font-weight:700; margin-bottom:4px;">GENEL DURUM</div>
-      <div style="display:flex; justify-content:space-between; font-size:12px;">
-        <div style="color:{txt_ana};"><span style="font-size:10px; color:{txt_alt};">ÇEKİLEN</span><br><b>{para_fmt(genel_cekilen)} ₺</b></div>
-        <div style="color:{yesil_renk};"><span style="font-size:10px; color:{txt_alt};">ÖDENEN</span><br><b>{para_fmt(genel_odenen)} ₺</b></div>
+    <div style="border:1px solid {kart_border}; border-radius:10px; padding:6px 10px; background:{kart_bg}; height:58px; display:flex; flex-direction:column; justify-content:center;">
+      <div style="font-size:9px; color:{txt_alt}; font-weight:800; letter-spacing:0.5px; margin-bottom:2px;">GENEL DURUM</div>
+      <div style="display:flex; justify-content:space-between; align-items:baseline; font-size:12px;">
+        <div style="color:{txt_ana};"><span style="font-size:9px; color:{txt_alt};">ÇEKİLEN</span><br><b>{para_fmt(genel_cekilen)} ₺</b></div>
+        <div style="color:{yesil_renk};"><span style="font-size:9px; color:{txt_alt};">ÖDENEN</span><br><b>{para_fmt(genel_odenen)} ₺</b></div>
+        <div style="color:{kirmizi_renk};"><span style="font-size:9px; color:{txt_alt};">KALAN TOPLAM</span><br><b style="font-size:13px;">{para_fmt(genel_kalan)} ₺</b></div>
       </div>
     </div>
     """, unsafe_allow_html=True)
 
-with gd_sag:
-    st.markdown(f"""
-    <div style="border:1px solid {kirmizi_renk}; border-radius:10px; padding:7px 10px; background:{kart_bg}; text-align:right; margin-bottom:4px;">
-      <span style="font-size:10px; color:{txt_alt}; font-weight:700;">KALAN TOPLAM</span><br>
-      <b style="font-size:17px; color:{kirmizi_renk};">{para_fmt(genel_kalan)} ₺</b>
-    </div>
-    """, unsafe_allow_html=True)
-    btn_detay_yazi = "✖️ Dökümü Kapat" if st.session_state.kalan_detay_acik else "📊 Detay İçin Dokun"
-    if st.button(btn_detay_yazi, key="btn_kalan_detay", use_container_width=True):
+with gd_btn:
+    st.markdown("<div style='height:10px;'></div>", unsafe_allow_html=True)
+    btn_detay_yazi = "✖️ Kapat" if st.session_state.kalan_detay_acik else "📊 Detay"
+    if st.button(btn_detay_yazi, key="btn_kalan_detay", use_container_width=True, help="Aylık Kalan Dökümü"):
         st.session_state.kalan_detay_acik = not st.session_state.kalan_detay_acik
         st.rerun()
 
