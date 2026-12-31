@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 import io
 from fpdf import FPDF
 
-st.set_page_config(page_title="Yükselen Soft - Kredi Takip V2.8", layout="wide", page_icon="💳")
+st.set_page_config(page_title="Yükselen Soft - Kredi Takip V3.5", layout="wide", page_icon="💳")
 
 PROJE_ID = "ltxahuaznchnyrcxygko"
 SUPABASE_URL = "https://" + PROJE_ID + ".supabase.co"
