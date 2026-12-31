@@ -3,7 +3,7 @@ import pandas as pd
 from supabase import create_client
 from datetime import datetime, timedelta
 
-st.set_page_config(page_title="Yükselen Soft - Kredi Takip V2.7", layout="wide", page_icon="💳")
+st.set_page_config(page_title="Yükselen Soft - Kredi Takip V2.8", layout="wide", page_icon="💳")
 
 PROJE_ID = "ltxahuaznchnyrcxygko"
 SUPABASE_URL = "https://" + PROJE_ID + ".supabase.co"
@@ -49,44 +49,63 @@ def log_ekle(kullanici, detay):
 def para_fmt(val):
     return f"{val:,.0f}".replace(",", ".")
 
-st.markdown("""
+if "tema" not in st.session_state:
+    st.session_state.tema = "koyu"
+if "kalan_detay_acik" not in st.session_state:
+    st.session_state.kalan_detay_acik = False
+if "yonetim_acik" not in st.session_state:
+    st.session_state.yonetim_acik = False
+
+koyu_mu = (st.session_state.tema == "koyu")
+
+# Tema Renk Paleti (Hem Aydınlık Hem Koyu Temada Yüksek Kontrast)
+bg_ana = "#0f172a" if koyu_mu else "#f8fafc"
+txt_ana = "#f8fafc" if koyu_mu else "#0f172a"
+txt_alt = "#94a3b8" if koyu_mu else "#475569"
+kart_bg = "#1e293b" if koyu_mu else "#ffffff"
+kart_border = "#334155" if koyu_mu else "#cbd5e1"
+yesil_renk = "#4ade80" if koyu_mu else "#15803d"
+kirmizi_renk = "#f87171" if koyu_mu else "#dc2626"
+mavi_renk = "#38bdf8" if koyu_mu else "#0284c7"
+
+st.markdown(f"""
 <style>
-    .block-container { padding-top: 3.1rem !important; padding-bottom: 2rem !important; max-width: 750px; }
-    [data-testid="stHorizontalBlock"] { flex-wrap: nowrap !important; align-items: stretch !important; gap: 0.35rem !important; }
-    [data-testid="stColumn"] { min-width: 0 !important; display: flex; flex-direction: column; justify-content: center; }
-    .stButton > button { height: 38px !important; padding: 0 6px !important; font-weight: 700 !important; border-radius: 8px !important; }
-    .midas-scroll {
+    .stApp {{ background-color: {bg_ana} !important; color: {txt_ana} !important; }}
+    .block-container {{ padding-top: 3.1rem !important; padding-bottom: 2rem !important; max-width: 750px; }}
+    [data-testid="stHorizontalBlock"] {{ flex-wrap: nowrap !important; align-items: stretch !important; gap: 0.35rem !important; }}
+    [data-testid="stColumn"] {{ min-width: 0 !important; display: flex; flex-direction: column; justify-content: center; }}
+    .stButton > button {{ height: 38px !important; padding: 0 6px !important; font-weight: 700 !important; border-radius: 8px !important; }}
+    .midas-scroll {{
         display: flex; overflow-x: auto; scroll-snap-type: x mandatory;
-        border: 1px solid rgba(128,128,128,0.28); border-radius: 10px;
-        background: rgba(128,128,128,0.07); margin-bottom: 6px;
-        scrollbar-width: none;
-    }
-    .midas-scroll::-webkit-scrollbar { display: none; }
-    .midas-ana {
+        border: 1px solid {kart_border}; border-radius: 10px;
+        background: {kart_bg}; margin-bottom: 6px; scrollbar-width: none;
+    }}
+    .midas-scroll::-webkit-scrollbar {{ display: none; }}
+    .midas-ana {{
         flex: 0 0 100%; scroll-snap-align: start;
         display: flex; justify-content: space-between; align-items: center;
-        padding: 10px 12px; box-sizing: border-box;
-    }
-    .midas-detay {
+        padding: 10px 12px; box-sizing: border-box; color: {txt_ana};
+    }}
+    .midas-detay {{
         flex: 0 0 68%; scroll-snap-align: end;
         background: #1e293b; color: #f8fafc;
         display: flex; justify-content: space-around; align-items: center;
         padding: 8px 10px; border-left: 3px solid #3b82f6; box-sizing: border-box;
-    }
-    .makara-kutu {
-        border: 1px solid rgba(56,189,248,0.45); border-radius: 10px;
-        padding: 4px 6px; text-align: center; background: rgba(15,23,42,0.55);
-    }
-    .makara-kutu button {
-        height: 22px !important; min-height: 22px !important; font-size: 10px !important;
-        background: transparent !important; border: none !important; color: #94a3b8 !important;
+    }}
+    .makara-cerceve {{
+        border: 1px solid {mavi_renk}; border-radius: 10px;
+        padding: 6px; text-align: center; background: {kart_bg};
+    }}
+    .makara-cerceve button {{
+        height: 24px !important; min-height: 24px !important; font-size: 11px !important;
+        background: transparent !important; border: none !important; color: {txt_alt} !important;
         padding: 0 !important; margin: 0 !important;
-    }
-    .makara-aktif {
-        font-size: 13px; font-weight: 800; color: #38bdf8;
-        border-top: 1px solid rgba(56,189,248,0.3); border-bottom: 1px solid rgba(56,189,248,0.3);
-        padding: 3px 0; margin: 2px 0;
-    }
+    }}
+    .makara-aktif {{
+        font-size: 15px; font-weight: 800; color: {mavi_renk}; text-align: center;
+        border-top: 1px solid {kart_border}; border-bottom: 1px solid {kart_border};
+        padding: 4px 0; margin: 3px 0;
+    }}
 </style>
 """, unsafe_allow_html=True)
 
@@ -113,25 +132,23 @@ if not st.session_state.giris_yapan:
             st.rerun()
         else:
             st.error("Hatalı şifre!")
-    st.markdown("<div style='text-align: center; color: gray; font-size: 12px; margin-top: 15px;'><b>YÜKSELEN SOFT</b> | <i>Ali Rükneddin Yüksel</i> | © 2027 Ver: 2.7</div>", unsafe_allow_html=True)
+    st.markdown("<div style='text-align: center; color: gray; font-size: 12px; margin-top: 15px;'><b>YÜKSELEN SOFT</b> | <i>Ali Rükneddin Yüksel</i> | © 2027 Ver: 2.8</div>", unsafe_allow_html=True)
     st.stop()
 
 kullanici = st.session_state.giris_yapan
 simdi = tr_simdi()
 bugun_gun = simdi.day
 bu_ay_kodu = simdi.strftime("%Y-%m")
-if "yonetim_acik" not in st.session_state:
-    st.session_state.yonetim_acik = False
 
 # 1. TARİH SAAT GRUBU + EŞİT RENKLİ ÜST BUTONLAR
-st.markdown(f"<div style='font-size:11px; color:#94a3b8; margin-bottom:2px;'>📅 {simdi.strftime('%d.%m.%Y')} &nbsp;|&nbsp; 🕒 {simdi.strftime('%H:%M')} (TR)</div>", unsafe_allow_html=True)
+st.markdown(f"<div style='font-size:11px; color:{txt_alt}; margin-bottom:2px;'>📅 {simdi.strftime('%d.%m.%Y')} &nbsp;|&nbsp; 🕒 {simdi.strftime('%H:%M')} (TR)</div>", unsafe_allow_html=True)
 
 top1, top2, top3, top4 = st.columns([2.9, 0.9, 1.2, 0.9])
-top1.markdown("<div style='line-height:1.15;'><span style='font-size:10px; color:#38bdf8; font-weight:700;'>KREDİ TAKİP FORMU</span><br><b style='font-size:15px;'>Yükselen Soft (V2.7)</b></div>", unsafe_allow_html=True)
-if top2.button("⚙️", help="Ekle / Düzenle / Sil", use_container_width=True, type="secondary"):
+top1.markdown(f"<div style='line-height:1.15;'><span style='font-size:10px; color:{mavi_renk}; font-weight:700;'>KREDİ TAKİP FORMU</span><br><b style='font-size:15px; color:{txt_ana};'>Yükselen Soft (V2.8)</b></div>", unsafe_allow_html=True)
+if top2.button("⚙️", help="Ayarlar / Tema / Ekle / Sil", use_container_width=True, type="secondary"):
     st.session_state.yonetim_acik = not st.session_state.yonetim_acik
     st.rerun()
-top3.markdown(f"<div style='height:38px; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; background:rgba(56,189,248,0.15); border:1px solid #38bdf8; color:#e0f2fe; border-radius:8px;'>👤 {kullanici.split()[0]}</div>", unsafe_allow_html=True)
+top3.markdown(f"<div style='height:38px; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; background:rgba(56,189,248,0.16); border:1px solid {mavi_renk}; color:{txt_ana}; border-radius:8px;'>👤 {kullanici.split()[0]}</div>", unsafe_allow_html=True)
 if top4.button("🚪", help="Çıkış Yap", use_container_width=True, type="primary"):
     st.session_state.giris_yapan = None
     st.query_params.clear()
@@ -146,21 +163,73 @@ aktif_krediler = [k for k in tum_krediler if k.get("arsivli", 0) == 0]
 arsiv_krediler = [k for k in tum_krediler if k.get("arsivli", 0) == 1]
 taksit_map = {(t["kredi_id"], t["ay_kodu"]): t for t in tum_taksitler}
 
-# 2. GENEL DURUM KUTUSU
+# 2. GENEL DURUM KARTI (Çiziminizdeki gibi: Sol Çekilen/Ödenen | Sağ Büyük KALAN + Detay Butonu)
 genel_cekilen = sum(float(k["toplam_tutar"]) for k in tum_krediler)
 genel_kalan = sum(float(t["tutar"]) for t in tum_taksitler if t["odendi"] == 0)
 genel_odenen = genel_cekilen - genel_kalan
 
-st.markdown(f"""
-<div style="border:1px solid rgba(148,163,184,0.35); border-radius:10px; padding:8px 12px; margin:6px 0; background:rgba(30,41,59,0.5);">
-  <div style="font-size:10px; color:#94a3b8; margin-bottom:4px; font-weight:700; letter-spacing:0.5px;">GENEL DURUM</div>
-  <div style="display:flex; justify-content:space-between; font-size:13px;">
-    <div><span style="color:#cbd5e1; font-size:11px;">ÇEKİLEN</span><br><b>{para_fmt(genel_cekilen)} ₺</b></div>
-    <div style="color:#4ade80;"><span style="font-size:11px;">ÖDENEN</span><br><b>{para_fmt(genel_odenen)} ₺</b></div>
-    <div style="color:#f87171;"><span style="font-size:11px;">KALAN</span><br><b>{para_fmt(genel_kalan)} ₺</b></div>
-  </div>
-</div>
-""", unsafe_allow_html=True)
+gd_sol, gd_sag = st.columns([1.45, 1.15])
+with gd_sol:
+    st.markdown(f"""
+    <div style="border:1px solid {kart_border}; border-radius:10px; padding:9px 11px; background:{kart_bg}; height:100%;">
+      <div style="font-size:10px; color:{txt_alt}; font-weight:700; margin-bottom:4px;">GENEL DURUM</div>
+      <div style="display:flex; justify-content:space-between; font-size:12px;">
+        <div style="color:{txt_ana};"><span style="font-size:10px; color:{txt_alt};">ÇEKİLEN</span><br><b>{para_fmt(genel_cekilen)} ₺</b></div>
+        <div style="color:{yesil_renk};"><span style="font-size:10px; color:{txt_alt};">ÖDENEN</span><br><b>{para_fmt(genel_odenen)} ₺</b></div>
+      </div>
+    </div>
+    """, unsafe_allow_html=True)
+
+with gd_sag:
+    st.markdown(f"""
+    <div style="border:1px solid {kirmizi_renk}; border-radius:10px; padding:7px 10px; background:{kart_bg}; text-align:right; margin-bottom:4px;">
+      <span style="font-size:10px; color:{txt_alt}; font-weight:700;">KALAN TOPLAM</span><br>
+      <b style="font-size:17px; color:{kirmizi_renk};">{para_fmt(genel_kalan)} ₺</b>
+    </div>
+    """, unsafe_allow_html=True)
+    btn_detay_yazi = "✖️ Dökümü Kapat" if st.session_state.kalan_detay_acik else "📊 Detay İçin Dokun"
+    if st.button(btn_detay_yazi, key="btn_kalan_detay", use_container_width=True):
+        st.session_state.kalan_detay_acik = not st.session_state.kalan_detay_acik
+        st.rerun()
+
+# ÇİZİMİNİZDEKİ YENİ PENCERE: AYLIK ÖDEME DÖKÜMÜ (12 AYDAN SONRASI KAYMALI)
+if st.session_state.kalan_detay_acik:
+    aktif_id_ler = {k["id"] for k in aktif_krediler}
+    ay_ozet_dict = {}
+    for t in tum_taksitler:
+        if t["kredi_id"] in aktif_id_ler and t["odendi"] == 0 and float(t["tutar"]) > 0:
+            ak = t["ay_kodu"]
+            if ak not in ay_ozet_dict:
+                ay_ozet_dict[ak] = {"adet": 0, "tutar": 0.0}
+            ay_ozet_dict[ak]["adet"] += 1
+            ay_ozet_dict[ak]["tutar"] += float(t["tutar"])
+
+    sirali_kalan_aylar = sorted(ay_ozet_dict.keys())
+    satirlar_html = ""
+    for ak in sirali_kalan_aylar:
+        bilgi = ay_ozet_dict[ak]
+        satirlar_html += f"""
+        <div style="display:flex; justify-content:space-between; padding:7px 10px; border-bottom:1px solid {kart_border}; font-size:12px; color:{txt_ana};">
+            <span style="width:42%; font-weight:700;">{ay_etiketi_uzun(ak)}</span>
+            <span style="width:26%; text-align:center; color:{mavi_renk}; font-weight:700;">{bilgi['adet']} Kredi</span>
+            <span style="width:32%; text-align:right; color:{kirmizi_renk}; font-weight:700;">{para_fmt(bilgi['tutar'])} ₺</span>
+        </div>
+        """
+    if not satirlar_html:
+        satirlar_html = f"<div style='padding:12px; text-align:center; color:{yesil_renk};'>Tüm taksitler ödenmiş!</div>"
+
+    st.markdown(f"""
+    <div style="border:2px solid {mavi_renk}; border-radius:12px; background:{kart_bg}; margin:8px 0; overflow:hidden;">
+        <div style="background:rgba(56,189,248,0.18); padding:8px 10px; display:flex; justify-content:space-between; font-size:11px; font-weight:800; color:{mavi_renk}; border-bottom:1px solid {kart_border};">
+            <span style="width:42%;">KREDİ AYI</span>
+            <span style="width:26%; text-align:center;">KREDİ SAYISI</span>
+            <span style="width:32%; text-align:right;">TOPLAM</span>
+        </div>
+        <div style="max-height:380px; overflow-y:auto;">
+            {satirlar_html}
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
 
 tum_ay_kodlari = sorted(list(set(t["ay_kodu"] for t in tum_taksitler)))
 if not tum_ay_kodlari:
@@ -175,7 +244,7 @@ secili_ay = tum_ay_kodlari[idx_cur]
 onceki_yazi = ay_etiketi_uzun(tum_ay_kodlari[idx_cur - 1]) if idx_cur > 0 else "—"
 sonraki_yazi = ay_etiketi_uzun(tum_ay_kodlari[idx_cur + 1]) if idx_cur < len(tum_ay_kodlari) - 1 else "—"
 
-# 3. ORTA BÖLÜM: İÇİNDE DÖNDÜRMELİ MAKARA MENÜ | SAĞDA UYARI KUTUSU
+# 3. ORTA BÖLÜM: "İŞLEM AYINI SEÇİNİZ" MAKARA MENÜ | SAĞDA UYARI KUTUSU
 bugunku_odemeler = []
 gecmis_kalanlar = []
 aktif_id_set = {k["id"]: k for k in aktif_krediler}
@@ -196,30 +265,30 @@ gecmis_kalanlar.sort(key=lambda x: (x[1]["ay_kodu"], x[0]["gun"]))
 mid_sol, mid_sag = st.columns([1.05, 1.35])
 
 with mid_sol:
-    st.markdown('<div class="makara-kutu">', unsafe_allow_html=True)
-    if idx_cur > 0:
-        if st.button(f"▲ {onceki_yazi}", key="mak_up", use_container_width=True):
-            st.session_state.secili_ay_idx -= 1
-            st.rerun()
-    else:
-        st.markdown("<div style='font-size:10px; opacity:0.35; padding:2px 0;'>—</div>", unsafe_allow_html=True)
+    st.markdown(f"<div style='text-align:center; font-size:10px; font-weight:800; color:{txt_alt}; letter-spacing:0.5px; margin-bottom:3px;'>İŞLEM AYINI SEÇİNİZ</div>", unsafe_allow_html=True)
+    with st.container(border=True):
+        if idx_cur > 0:
+            if st.button(f"▲ {onceki_yazi}", key="mak_up", use_container_width=True):
+                st.session_state.secili_ay_idx -= 1
+                st.rerun()
+        else:
+            st.markdown(f"<div style='text-align:center; font-size:10px; color:{txt_alt};'>—</div>", unsafe_allow_html=True)
 
-    st.markdown(f'<div class="makara-aktif">{ay_etiketi_uzun(secili_ay)}</div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="makara-aktif">{ay_etiketi_uzun(secili_ay)}</div>', unsafe_allow_html=True)
 
-    if idx_cur < len(tum_ay_kodlari) - 1:
-        if st.button(f"▼ {sonraki_yazi}", key="mak_dn", use_container_width=True):
-            st.session_state.secili_ay_idx += 1
-            st.rerun()
-    else:
-        st.markdown("<div style='font-size:10px; opacity:0.35; padding:2px 0;'>—</div>", unsafe_allow_html=True)
-    st.markdown('</div>', unsafe_allow_html=True)
+        if idx_cur < len(tum_ay_kodlari) - 1:
+            if st.button(f"▼ {sonraki_yazi}", key="mak_dn", use_container_width=True):
+                st.session_state.secili_ay_idx += 1
+                st.rerun()
+        else:
+            st.markdown(f"<div style='text-align:center; font-size:10px; color:{txt_alt};'>—</div>", unsafe_allow_html=True)
 
 with mid_sag:
     if bugunku_odemeler:
         top_b = sum(float(t["tutar"]) for _, t in bugunku_odemeler)
         st.markdown(f"""
-        <div style="border:1px solid #f59e0b; background:rgba(245,158,11,0.16); border-radius:10px; padding:7px 9px; font-size:11px; margin-bottom:4px;">
-            <b>🔔 Bugün ({simdi.strftime('%d.%m')}) Ödemesi:</b> <b style="color:#fbbf24;">{para_fmt(top_b)} ₺</b>
+        <div style="border:1px solid #f59e0b; background:rgba(245,158,11,0.16); border-radius:10px; padding:7px 9px; font-size:11px; margin-bottom:4px; color:{txt_ana};">
+            <b>🔔 Bugün ({simdi.strftime('%d.%m')}) Ödemesi:</b> <b style="color:#d97706;">{para_fmt(top_b)} ₺</b>
         </div>
         """, unsafe_allow_html=True)
 
@@ -227,9 +296,9 @@ with mid_sag:
         ilk_k, ilk_t = gecmis_kalanlar[0]
         top_g = sum(float(t["tutar"]) for _, t in gecmis_kalanlar)
         st.markdown(f"""
-        <div style="border:1px solid #ef4444; background:rgba(239,68,68,0.15); border-radius:10px; padding:7px 9px; font-size:11px; margin-bottom:4px;">
+        <div style="border:1px solid {kirmizi_renk}; background:rgba(239,68,68,0.14); border-radius:10px; padding:7px 9px; font-size:11px; margin-bottom:4px; color:{txt_ana};">
             <b>⚠️ Geçmişten Kalan ({len(gecmis_kalanlar)} Adet)</b><br>
-            {ilk_k['banka']} ({ay_etiketi(ilk_t['ay_kodu'])}): <b style="color:#f87171;">{para_fmt(top_g)} ₺</b>
+            {ilk_k['banka']} ({ay_etiketi(ilk_t['ay_kodu'])}): <b style="color:{kirmizi_renk};">{para_fmt(top_g)} ₺</b>
         </div>
         """, unsafe_allow_html=True)
         if st.button(f"👉 {ay_etiketi(ilk_t['ay_kodu'])} Ödemesine Git", key="gecmise_git", use_container_width=True):
@@ -237,31 +306,32 @@ with mid_sag:
             st.rerun()
     elif not bugunku_odemeler:
         st.markdown(f"""
-        <div style="border:1px solid rgba(148,163,184,0.3); background:rgba(30,41,59,0.45); border-radius:10px; padding:10px; font-size:12px;">
+        <div style="border:1px solid {kart_border}; background:{kart_bg}; border-radius:10px; padding:10px; font-size:12px; color:{txt_ana};">
             📅 <b>Bugün ({simdi.strftime('%d.%m')})</b><br>
-            Gecikmiş veya bugüne ait ödeme bulunmamaktadır.
+            <span style="color:{txt_alt};">Gecikmiş veya bugüne ait ödeme bulunmamaktadır.</span>
         </div>
         """, unsafe_allow_html=True)
 
-# 4. ÇERÇEVELİ & YÜKSEK KONTRASTLI AYLIK ÖZET KUTUSU
+# 4. ÇERÇEVELİ & TAM KONTRASTLI AYLIK ÖZET KUTUSU
 ay_top = sum(float(t["tutar"]) for t in tum_taksitler if t["ay_kodu"] == secili_ay)
 ay_ode = sum(float(t["tutar"]) for t in tum_taksitler if t["ay_kodu"] == secili_ay and t["odendi"] == 1)
 ay_kal = ay_top - ay_ode
 yuzde = int((ay_ode / ay_top) * 100) if ay_top > 0 else 100
 
 st.markdown(f"""
-<div style="border:1px solid rgba(56,189,248,0.45); border-radius:10px; padding:8px 12px; margin:6px 0 8px 0; background:rgba(15,23,42,0.65);">
-  <div style="font-size:11px; color:#38bdf8; font-weight:800; margin-bottom:4px; display:flex; justify-content:space-between;">
+<div style="border:1px solid {mavi_renk}; border-radius:10px; padding:8px 12px; margin:6px 0 8px 0; background:{kart_bg};">
+  <div style="font-size:11px; color:{mavi_renk}; font-weight:800; margin-bottom:4px; display:flex; justify-content:space-between;">
     <span>📊 {ay_etiketi_uzun(secili_ay)} ÖZETİ</span>
     <span>Tamamlanan: %{yuzde}</span>
   </div>
-  <div style="display:flex; justify-content:space-between; font-size:13px; border-top:1px solid rgba(148,163,184,0.2); padding-top:5px;">
-    <div style="color:#f8fafc;"><span style="font-size:10px; color:#94a3b8;">TOPLAM</span><br><b>{para_fmt(ay_top)} ₺</b></div>
-    <div style="color:#4ade80;"><span style="font-size:10px; color:#86efac;">ÖDENEN</span><br><b>{para_fmt(ay_ode)} ₺</b></div>
-    <div style="color:#f87171;"><span style="font-size:10px; color:#fca5a5;">KALAN</span><br><b>{para_fmt(ay_kal)} ₺</b></div>
+  <div style="display:flex; justify-content:space-between; font-size:13px; border-top:1px solid {kart_border}; padding-top:5px;">
+    <div style="color:{txt_ana};"><span style="font-size:10px; color:{txt_alt};">TOPLAM</span><br><b>{para_fmt(ay_top)} ₺</b></div>
+    <div style="color:{yesil_renk};"><span style="font-size:10px; color:{txt_alt};">ÖDENEN</span><br><b>{para_fmt(ay_ode)} ₺</b></div>
+    <div style="color:{kirmizi_renk};"><span style="font-size:10px; color:{txt_alt};">KALAN</span><br><b>{para_fmt(ay_kal)} ₺</b></div>
   </div>
 </div>
 """, unsafe_allow_html=True)
+
 # 5. ÖDEME YAPILACAKLAR (MİDAS TARZI SOLA KAYDIRMALI SATIRLAR)
 bekleyen_listesi = []
 odenen_listesi = []
@@ -273,9 +343,9 @@ for k in aktif_krediler:
     k_kalan_tutar = sum(float(t["tutar"]) for t in k_taksitler)
     k_kalan_adet = len(k_taksitler)
     if k_kalan_tutar == 0:
+        top_adet = len(tum_k_taksitler)
         ort_taksit = (float(tum_k_taksitler[0]["tutar"]) if tum_k_taksitler else 0.0)
-        top_odenen = float(k["toplam_tutar"]) if float(k["toplam_tutar"]) > 0 else sum(float(t["tutar"]) for t in tum_k_taksitler)
-        top_adet = round(top_odenen / ort_taksit) if ort_taksit > 0 else len(tum_k_taksitler)
+        top_odenen = sum(float(t["tutar"]) for t in tum_k_taksitler)
         kapanan_listesi.append((k, top_adet, ort_taksit, top_odenen))
         continue
     t_obj = taksit_map.get((k["id"], secili_ay))
@@ -286,7 +356,7 @@ for k in aktif_krediler:
         else:
             odenen_listesi.append((k, t_obj, tutar, k_kalan_tutar, k_kalan_adet))
 
-st.markdown(f"**🔴 {ay_etiketi_uzun(secili_ay)} — Ödeme Yapılacaklar ({len(bekleyen_listesi)})** <span style='font-size:11px; opacity:0.65;'>(Detay için sola kaydırın 👈)</span>", unsafe_allow_html=True)
+st.markdown(f"<div style='font-weight:700; color:{txt_ana}; margin-bottom:4px;'>🔴 {ay_etiketi_uzun(secili_ay)} — Ödeme Yapılacaklar ({len(bekleyen_listesi)}) <span style='font-size:11px; color:{txt_alt};'>(Detay için sola kaydırın 👈)</span></div>", unsafe_allow_html=True)
 
 if bekleyen_listesi:
     for k, t_obj, tutar, k_kalan_tutar, k_kalan_adet in bekleyen_listesi:
@@ -295,15 +365,15 @@ if bekleyen_listesi:
         <div class="midas-scroll">
             <div class="midas-ana">
                 <div style="display:flex; align-items:center; gap:8px;">
-                    <span style="font-size:16px; font-weight:800; color:#38bdf8; min-width:24px;">{k['gun']}</span>
+                    <span style="font-size:16px; font-weight:800; color:{mavi_renk}; min-width:24px;">{k['gun']}</span>
                     <div style="line-height:1.2;">
                         <b style="font-size:13px;">{k['banka']}</b><br>
-                        <span style="font-size:10px; opacity:0.75;">{k['aciklama']}</span>
+                        <span style="font-size:10px; color:{txt_alt};">{k['aciklama']}</span>
                     </div>
                 </div>
                 <div style="text-align:right; white-space:nowrap;">
-                    <b style="font-size:14px; color:#f87171;">{para_fmt(tutar)} ₺</b><br>
-                    <span style="font-size:10px; opacity:0.6;">◀ Sola kaydır</span>
+                    <b style="font-size:14px; color:{kirmizi_renk};">{para_fmt(tutar)} ₺</b><br>
+                    <span style="font-size:10px; color:{txt_alt};">◀ Sola kaydır</span>
                 </div>
             </div>
             <div class="midas-detay">
@@ -319,13 +389,13 @@ if bekleyen_listesi:
 else:
     st.success(f"🎉 {ay_etiketi_uzun(secili_ay)} ayı için bekleyen ödeme kalmadı!")
 
-# 6. YAPILAN ÖDEMELER (ALTA AÇILIR MENÜ)
+# 6. YAPILAN ÖDEMELER
 odenen_toplam_tutar = sum(x[2] for x in odenen_listesi)
 with st.expander(f"✅ YAPILAN ÖDEMELER ({len(odenen_listesi)} Kredi — {para_fmt(odenen_toplam_tutar)} ₺ Ödendi)", expanded=False):
     if odenen_listesi:
         for k, t_obj, tutar, k_kalan_tutar, k_kalan_adet in odenen_listesi:
             oc1, oc2 = st.columns([3.5, 1])
-            oc1.markdown(f"<div style='font-size:12px; padding:4px 0; border-bottom:1px solid rgba(128,128,128,0.2);'><b>{k['gun']}. Gün | {k['banka']}</b> — <span style='color:#4ade80; font-weight:bold;'>{para_fmt(tutar)} ₺</span><br><span style='font-size:10px; opacity:0.75;'>{k['aciklama']} (Kalan: {k_kalan_adet} Ay / {para_fmt(k_kalan_tutar)} ₺)</span></div>", unsafe_allow_html=True)
+            oc1.markdown(f"<div style='font-size:12px; padding:4px 0; border-bottom:1px solid {kart_border}; color:{txt_ana};'><b>{k['gun']}. Gün | {k['banka']}</b> — <span style='color:{yesil_renk}; font-weight:bold;'>{para_fmt(tutar)} ₺</span><br><span style='font-size:10px; color:{txt_alt};'>{k['aciklama']} (Kalan: {k_kalan_adet} Ay / {para_fmt(k_kalan_tutar)} ₺)</span></div>", unsafe_allow_html=True)
             if oc2.button("↩️", key=f"geri_{t_obj['id']}", help="Ödemeyi Geri Al", use_container_width=True):
                 supabase.table("taksitler").update({"odendi": 0}).eq("id", t_obj["id"]).execute()
                 log_ekle(kullanici, f"{k['banka']} ({ay_etiketi(secili_ay)}) geri alındı.")
@@ -333,29 +403,36 @@ with st.expander(f"✅ YAPILAN ÖDEMELER ({len(odenen_listesi)} Kredi — {para_
     else:
         st.caption("Bu ay henüz ödenmiş taksit bulunmuyor.")
 
-# 7. HESABI KAPANAN KREDİLER
+# 7. HESABI KAPANAN KREDİLER (TAM KONTRASTLI DETAY KUTUSU)
 with st.expander(f"🏁 HESABI KAPANAN KREDİLER ({len(kapanan_listesi)} Kredi)", expanded=False):
     if kapanan_listesi:
         for k, top_adet, ort_taksit, top_odenen in kapanan_listesi:
             st.markdown(f"""
-            <div style='background:rgba(34,197,94,0.12); border-left:3px solid #22c55e; padding:7px 10px; margin-bottom:6px; border-radius:6px; display:flex; justify-content:space-between; align-items:center;'>
-                <div style='line-height:1.25;'>
+            <div style='background:{kart_bg}; border:1px solid {yesil_renk}; border-left:4px solid {yesil_renk}; padding:7px 10px; margin-bottom:6px; border-radius:6px; display:flex; justify-content:space-between; align-items:center;'>
+                <div style='line-height:1.25; color:{txt_ana};'>
                     <b style='font-size:12px;'>✅ {k['gun']}. Gün | {k['banka']}</b><br>
-                    <span style='font-size:10px; opacity:0.8;'>{k['aciklama']}</span>
+                    <span style='font-size:10px; color:{txt_alt};'>{k['aciklama']}</span>
                 </div>
-                <div style='text-align:right; font-size:11px; line-height:1.25; background:rgba(15,23,42,0.45); padding:4px 8px; border-radius:6px; border:1px solid rgba(34,197,94,0.3);'>
-                    <span style='color:#86efac;'>{top_adet} Taksit × {para_fmt(ort_taksit)} ₺</span><br>
-                    <b style='color:#4ade80;'>Top: {para_fmt(top_odenen)} ₺</b>
+                <div style='text-align:right; font-size:11px; line-height:1.25; background:rgba(34,197,94,0.14); padding:4px 8px; border-radius:6px; border:1px solid {yesil_renk};'>
+                    <span style='color:{txt_ana}; font-weight:600;'>{top_adet} Taksit × {para_fmt(ort_taksit)} ₺</span><br>
+                    <b style='color:{yesil_renk};'>Top: {para_fmt(top_odenen)} ₺</b>
                 </div>
             </div>
             """, unsafe_allow_html=True)
     else:
         st.caption("Henüz borcu tamamen biten kredi bulunmuyor.")
-
-# 8. YÖNETİM PANELİ
+# 8. YÖNETİM & TEMA SEÇİMİ PANELİ
 if st.session_state.yonetim_acik:
     st.divider()
-    st.markdown("#### ⚙️ Kredi Ekle / Düzenle / Sil & Yönetim")
+    st.markdown(f"<h4 style='color:{txt_ana};'>⚙️ Kredi Yönetimi & Tema Ayarları</h4>", unsafe_allow_html=True)
+    
+    t_col1, t_col2 = st.columns([2, 1])
+    t_col1.markdown(f"<div style='padding-top:8px; font-weight:700; color:{txt_ana};'>🌓 Görünüm Teması: {'🌙 Koyu Mod' if koyu_mu else '☀️ Aydınlık Mod'}</div>", unsafe_allow_html=True)
+    btn_tema_txt = "☀️ Aydınlık Yap" if koyu_mu else "🌙 Koyu Yap"
+    if t_col2.button(btn_tema_txt, key="tema_degis", use_container_width=True):
+        st.session_state.tema = "aydinlik" if koyu_mu else "koyu"
+        st.rerun()
+
     tab1, tab2, tab3, tab4, tab5 = st.tabs(["➕ Yeni", "✏️ Düzenle/Sil", f"📁 Arşiv({len(arsiv_krediler)})", "📜 Geçmiş", "🔑 Şifre"])
     with tab1:
         with st.form("yeni_kredi_form"):
