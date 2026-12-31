@@ -440,7 +440,8 @@ if st.session_state.yonetim_acik:
         st.session_state.tema = "aydinlik" if koyu_mu else "koyu"
         st.rerun()
 
-    tab1, tab2, tab3, tab4, tab5 = st.tabs(["➕ Yeni", "✏️ Düzenle/Sil", f"📁 Arşiv({len(arsiv_krediler)})", "📜 Geçmiş", "🔑 Şifre"])
+    tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs(["➕ Yeni", "✏️ Düzenle/Sil", f"📁 Arşiv({len(arsiv_krediler)})", "📜 Geçmiş", "🔑 Şifre", "📥 Döküm"])
+
     with tab1:
         with st.form("yeni_kredi_form"):
             y_gun = st.number_input("Ödeme Günü", min_value=1, max_value=31, value=15)
@@ -518,3 +519,71 @@ if st.session_state.yonetim_acik:
             if len(yeni_sifre) >= 4:
                 supabase.table("kullanicilar").update({"sifre": yeni_sifre}).eq("kullanici_adi", kullanici).execute()
                 st.success("Güncellendi!")
+
+    with tab6:
+        st.markdown(f"<b style='color:{txt_ana};'>📊 Tüm Kredi & Taksit Dökümü İndir</b>", unsafe_allow_html=True)
+        
+        def tr_temiz(metin):
+            degisim = {"ğ":"g","Ğ":"G","ü":"u","Ü":"U","ş":"s","Ş":"S","ı":"i","İ":"I","ö":"o","Ö":"O","ç":"c","Ç":"C","₺":"TL"}
+            for k_harf, v_harf in degisim.items():
+                metin = str(metin).replace(k_harf, v_harf)
+            return metin
+
+        # Excel Hazırlığı
+        excel_satirlar = []
+        for k in aktif_krediler:
+            k_kal = sum(float(t["tutar"]) for t in tum_taksitler if t["kredi_id"] == k["id"] and t["odendi"] == 0)
+            satir = {"GUN": k["gun"], "BANKA": k["banka"], "ACIKLAMA": k["aciklama"], "TOPLAM": float(k["toplam_tutar"]), "KALAN": k_kal}
+            for ak in tum_ay_kodlari:
+                t_obj = taksit_map.get((k["id"], ak))
+                tutar = float(t_obj["tutar"]) if t_obj else 0.0
+                durum = " (ODENDI)" if (t_obj and t_obj["odendi"] == 1 and tutar > 0) else ""
+                satir[ay_etiketi(ak)] = f"{para_fmt(tutar)}{durum}" if tutar > 0 else "0"
+            excel_satirlar.append(satir)
+
+        excel_buf = io.BytesIO()
+        with pd.ExcelWriter(excel_buf, engine="openpyxl") as writer:
+            pd.DataFrame(excel_satirlar).to_excel(writer, index=False, sheet_name="Kredi_Takip")
+
+        # PDF Hazırlığı
+        pdf = FPDF()
+        pdf.add_page()
+        pdf.set_font("Arial", "B", 13)
+        pdf.cell(0, 10, tr_temiz(f"YUKSELEN SOFT - KREDI TAKIP RAPORU ({simdi.strftime('%d.%m.%Y')})"), ln=True, align="C")
+        pdf.set_font("Arial", "", 10)
+        pdf.cell(0, 8, tr_temiz(f"Cekilen: {para_fmt(genel_cekilen)} TL  |  Odenen: {para_fmt(genel_odenen)} TL  |  Kalan: {para_fmt(genel_kalan)} TL"), ln=True, align="C")
+        pdf.ln(4)
+
+        pdf.set_font("Arial", "B", 9)
+        pdf.cell(15, 7, "GUN", border=1)
+        pdf.cell(45, 7, "BANKA", border=1)
+        pdf.cell(70, 7, "ACIKLAMA", border=1)
+        pdf.cell(30, 7, "TOPLAM", border=1, align="R")
+        pdf.cell(30, 7, "KALAN", border=1, align="R", ln=True)
+
+        pdf.set_font("Arial", "", 8)
+        for k in aktif_krediler:
+            k_kal = sum(float(t["tutar"]) for t in tum_taksitler if t["kredi_id"] == k["id"] and t["odendi"] == 0)
+            pdf.cell(15, 6, str(k["gun"]), border=1)
+            pdf.cell(45, 6, tr_temiz(k["banka"])[:22], border=1)
+            pdf.cell(70, 6, tr_temiz(k["aciklama"])[:34], border=1)
+            pdf.cell(30, 6, f"{para_fmt(k['toplam_tutar'])} TL", border=1, align="R")
+            pdf.cell(30, 6, f"{para_fmt(k_kal)} TL", border=1, align="R", ln=True)
+
+        pdf_bytes = bytes(pdf.output())
+
+        d_c1, d_c2 = st.columns(2)
+        d_c1.download_button(
+            label="📗 Excel İndir (.xlsx)",
+            data=excel_buf.getvalue(),
+            file_name=f"Kredi_Takip_{simdi.strftime('%Y_%m_%d')}.xlsx",
+            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            use_container_width=True
+        )
+        d_c2.download_button(
+            label="📕 PDF Rapor İndir (.pdf)",
+            data=pdf_bytes,
+            file_name=f"Kredi_Rapor_{simdi.strftime('%Y_%m_%d')}.pdf",
+            mime="application/pdf",
+            use_container_width=True
+        )
