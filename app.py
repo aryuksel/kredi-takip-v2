@@ -175,45 +175,34 @@ aktif_krediler = [k for k in tum_krediler if k.get("arsivli", 0) == 0]
 arsiv_krediler = [k for k in tum_krediler if k.get("arsivli", 0) == 1]
 taksit_map = {(t["kredi_id"], t["ay_kodu"]): t for t in tum_taksitler}
 
-# 2. 1 NUMARALI KUTU: BÜYÜK PUNTOLU GENEL DURUM + AYNI YÜKSEKLİKTE BİTİŞİK DETAY BUTONU
+# 2. TEK PARÇA BİTİŞİK GENEL DURUM + DETAY BUTONU (Çizimdeki 1 Numaralı Kutu)
+if "detay" in st.query_params:
+    st.session_state.kalan_detay_acik = (st.query_params["detay"] == "1")
+
 genel_cekilen = sum(float(k["toplam_tutar"]) for k in tum_krediler)
 genel_kalan = sum(float(t["tutar"]) for t in tum_taksitler if t["odendi"] == 0)
 genel_odenen = genel_cekilen - genel_kalan
 
-st.markdown("""
-<style>
-    div[data-testid="stColumn"]:has(button[key="btn_kalan_detay"]) button,
-    .detay-btn-wrap button {
-        height: 68px !important;
-        min-height: 68px !important;
-        line-height: 1.2 !important;
-        font-size: 11px !important;
-        white-space: normal !important;
-        border: 1px solid #38bdf8 !important;
-    }
-</style>
-""", unsafe_allow_html=True)
+oturum_q = f"oturum={kullanici}&" if "oturum" in st.query_params else ""
+ay_q = f"ay={st.session_state.get('secili_ay_kodu', bu_ay_kodu)}&"
+yeni_detay_val = "0" if st.session_state.kalan_detay_acik else "1"
+btn_etiket = "✖️<br>Kapat" if st.session_state.kalan_detay_acik else "📊 Detay<br>İçin Dokun"
 
-gd_ana, gd_btn = st.columns([3.25, 1.05], gap="small")
-with gd_ana:
-    st.markdown(f"""
-    <div style="border:1px solid {kart_border}; border-radius:10px; padding:8px 12px; background:{kart_bg}; height:68px; display:flex; flex-direction:column; justify-content:center; box-sizing:border-box;">
-      <div style="font-size:10px; color:{txt_alt}; font-weight:800; letter-spacing:0.6px; margin-bottom:4px;">GENEL DURUM</div>
-      <div style="display:flex; justify-content:space-between; align-items:baseline;">
-        <div style="color:{txt_ana};"><span style="font-size:10px; color:{txt_alt};">ÇEKİLEN</span><br><b style="font-size:14px;">{para_fmt(genel_cekilen)} ₺</b></div>
-        <div style="color:{yesil_renk};"><span style="font-size:10px; color:{txt_alt};">ÖDENEN</span><br><b style="font-size:14px;">{para_fmt(genel_odenen)} ₺</b></div>
-        <div style="color:{kirmizi_renk};"><span style="font-size:10px; color:{txt_alt};">KALAN</span><br><b style="font-size:15px;">{para_fmt(genel_kalan)} ₺</b></div>
-      </div>
+st.markdown(f"""
+<div style="display:flex; border:1px solid {kart_border}; border-radius:10px; background:{kart_bg}; overflow:hidden; margin-bottom:8px; align-items:stretch;">
+    <div style="flex:1; padding:8px 11px; display:flex; flex-direction:column; justify-content:center;">
+        <div style="font-size:10px; color:{txt_alt}; font-weight:800; letter-spacing:0.6px; margin-bottom:4px;">GENEL DURUM</div>
+        <div style="display:flex; justify-content:space-between; align-items:baseline;">
+            <div style="color:{txt_ana};"><span style="font-size:10px; color:{txt_alt};">ÇEKİLEN</span><br><b style="font-size:15px;">{para_fmt(genel_cekilen)} ₺</b></div>
+            <div style="color:{yesil_renk};"><span style="font-size:10px; color:{txt_alt};">ÖDENEN</span><br><b style="font-size:15px;">{para_fmt(genel_odenen)} ₺</b></div>
+            <div style="color:{kirmizi_renk};"><span style="font-size:10px; color:{txt_alt};">KALAN</span><br><b style="font-size:16px;">{para_fmt(genel_kalan)} ₺</b></div>
+        </div>
     </div>
-    """, unsafe_allow_html=True)
-
-with gd_btn:
-    st.markdown('<div class="detay-btn-wrap">', unsafe_allow_html=True)
-    btn_detay_yazi = "✖️\nKapat" if st.session_state.kalan_detay_acik else "📊 Detay\nİçin Dokun"
-    if st.button(btn_detay_yazi, key="btn_kalan_detay", use_container_width=True):
-        st.session_state.kalan_detay_acik = not st.session_state.kalan_detay_acik
-        st.rerun()
-    st.markdown('</div>', unsafe_allow_html=True)
+    <a href="?{oturum_q}{ay_q}detay={yeni_detay_val}" target="_self" style="width:84px; background:rgba(56,189,248,0.16); border-left:1px solid {mavi_renk}; color:{mavi_renk}; text-decoration:none; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; font-size:11px; font-weight:800; line-height:1.25; padding:4px;">
+        {btn_etiket}
+    </a>
+</div>
+""", unsafe_allow_html=True)
 
 # AYLIK ÖDEME DÖKÜMÜ (12 AYDAN SONRASI KAYMALI)
 if st.session_state.kalan_detay_acik:
