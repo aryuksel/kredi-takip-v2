@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 import io
 from fpdf import FPDF
 
-st.set_page_config(page_title="Yükselen Soft - Kredi Takip V3.5", layout="wide", page_icon="💳")
+st.set_page_config(page_title="Yükselen Soft - Kredi Takip V5.0", layout="wide", page_icon="💳")
 
 PROJE_ID = "ltxahuaznchnyrcxygko"
 SUPABASE_URL = "https://" + PROJE_ID + ".supabase.co"
@@ -158,7 +158,7 @@ bu_ay_kodu = simdi.strftime("%Y-%m")
 st.markdown(f"<div style='font-size:11px; color:{txt_alt}; margin-bottom:2px;'>📅 {simdi.strftime('%d.%m.%Y')} &nbsp;|&nbsp; 🕒 {simdi.strftime('%H:%M')} (TR)</div>", unsafe_allow_html=True)
 
 top1, top2, top3, top4 = st.columns([2.9, 0.9, 1.2, 0.9])
-top1.markdown(f"<div style='line-height:1.15;'><span style='font-size:10px; color:{mavi_renk}; font-weight:700;'>KREDİ TAKİP FORMU</span><br><b style='font-size:15px; color:{txt_ana};'>Yükselen Soft (V3.5)</b></div>", unsafe_allow_html=True)
+top1.markdown(f"<div style='line-height:1.15;'><span style='font-size:10px; color:{mavi_renk}; font-weight:700;'>KREDİ TAKİP FORMU</span><br><b style='font-size:15px; color:{txt_ana};'>Yükselen Soft (V5.0)</b></div>", unsafe_allow_html=True)
 if top2.button("⚙️", help="Ayarlar / Tema / Ekle / Sil", use_container_width=True, type="secondary"):
     st.session_state.yonetim_acik = not st.session_state.yonetim_acik
     st.rerun()
