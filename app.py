@@ -370,7 +370,7 @@ for k in aktif_krediler:
     k_kalan_tutar = sum(float(t["tutar"]) for t in k_taksitler)
     k_kalan_adet = len(k_taksitler)
     if k_kalan_tutar == 0:
-        ort_taksit = float(tum_k_taksitler["tutar"]) if tum_k_taksitler else 0.0
+        ort_taksit = float(tum_k_taksitler[0]["tutar"]) if tum_k_taksitler else 0.0
         cekilen = float(k["toplam_tutar"])
         if ort_taksit > 0 and cekilen >= ort_taksit:
             gercek_adet = round(cekilen / ort_taksit)
