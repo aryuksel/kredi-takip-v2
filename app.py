@@ -177,11 +177,6 @@ aktif_krediler = [k for k in tum_krediler if k.get("arsivli", 0) == 0]
 arsiv_krediler = [k for k in tum_krediler if k.get("arsivli", 0) == 1]
 taksit_map = {(t["kredi_id"], t["ay_kodu"]): t for t in tum_taksitler}
 
-
-
-# 2. TEK PARÇA BİTİŞİK GENEL DURUM + DETAY BUTONU (Çizimdeki 1 Numaralı Kutu)
-
-
 # Tek dokunuşla Ödeme Geri Alma (Satır içi ↩️ linki için)
 if "geri" in st.query_params:
     geri_id = int(st.query_params["geri"])
