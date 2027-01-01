@@ -360,40 +360,49 @@ ay_kal = ay_top - ay_ode
 yuzde = int((ay_ode / ay_top) * 100) if ay_top > 0 else 100
 
 st.markdown(f'<div style="border:1px solid {mavi_renk}; border-radius:2px; padding:8px 12px; margin:6px 0 8px 0; background:{kart_bg};"><div style="font-size:11px; color:{mavi_renk}; font-weight:800; margin-bottom:4px; display:flex; justify-content:space-between;"><span>📊 {ay_etiketi_uzun(secili_ay)} ÖZETİ</span><span>Tamamlanan: %{yuzde}</span></div><div style="display:flex; justify-content:space-between; font-size:13px; border-top:1px solid {kart_border}; padding-top:5px;"><div style="color:{txt_ana};"><span style="font-size:10px; color:{txt_alt};">TOPLAM</span><br><b>{para_fmt(ay_top)} ₺</b></div><div style="color:{yesil_renk};"><span style="font-size:10px; color:{txt_alt};">ÖDENEN</span><br><b>{para_fmt(ay_ode)} ₺</b></div><div style="color:{kirmizi_renk};"><span style="font-size:10px; color:{txt_alt};">KALAN</span><br><b>{para_fmt(ay_kal)} ₺</b></div></div></div>', unsafe_allow_html=True)
-# 5. YENİ ESKİZDEKİ ÖDEME YAPILACAKLAR (ANTRASİT ZEMİN + BÜYÜK TUTAR + BİTİŞİK KIRMIZI [6 TAKSİT / ÖDE])
+
+# 5. YENİ ESKİZDEKİ ÖDEME YAPILACAKLAR (KAÇINCI TAKSİT HESABI + DÜZENLİ ALT AÇIKLAMA)
 bekleyen_listesi = []
 odenen_listesi = []
 kapanan_listesi = []
 
 for k in aktif_krediler:
-    tum_k_taksitler = [t for t in tum_taksitler if t["kredi_id"] == k["id"] and float(t["tutar"]) > 0]
+    tum_k_taksitler = sorted([t for t in tum_taksitler if t["kredi_id"] == k["id"] and float(t["tutar"]) > 0], key=lambda x: x["ay_kodu"])
     k_taksitler = [t for t in tum_k_taksitler if t["odendi"] == 0]
     k_kalan_tutar = sum(float(t["tutar"]) for t in k_taksitler)
     k_kalan_adet = len(k_taksitler)
+
+    ort_taksit = float(tum_k_taksitler[0]["tutar"]) if tum_k_taksitler else 0.0
+    cekilen = float(k["toplam_tutar"])
+    if ort_taksit > 0 and cekilen >= ort_taksit:
+        gercek_adet = round(cekilen / ort_taksit)
+        gercek_toplam = gercek_adet * ort_taksit
+    else:
+        gercek_adet = len(tum_k_taksitler)
+        gercek_toplam = sum(float(t["tutar"]) for t in tum_k_taksitler)
+
     if k_kalan_tutar == 0:
-        ort_taksit = float(tum_k_taksitler[0]["tutar"]) if tum_k_taksitler else 0.0
-        cekilen = float(k["toplam_tutar"])
-        if ort_taksit > 0 and cekilen >= ort_taksit:
-            gercek_adet = round(cekilen / ort_taksit)
-            gercek_toplam = gercek_adet * ort_taksit
-        else:
-            gercek_adet = len(tum_k_taksitler)
-            gercek_toplam = sum(float(t["tutar"]) for t in tum_k_taksitler)
         kapanan_listesi.append((k, gercek_adet, ort_taksit, gercek_toplam))
         continue
+
     t_obj = taksit_map.get((k["id"], secili_ay))
     tutar = float(t_obj["tutar"]) if t_obj else 0.0
     if tutar > 0:
+        # Seçili ayın kaçıncı taksit olduğunu bul (Toplam vade - seçili aydan sonraki kalan taksitler)
+        sonraki_kalan_adet = len([t for t in tum_k_taksitler if t["ay_kodu"] > secili_ay])
+        taksit_sirasi = max(1, gercek_adet - sonraki_kalan_adet)
+
         if t_obj["odendi"] == 0:
-            bekleyen_listesi.append((k, t_obj, tutar, k_kalan_tutar, k_kalan_adet))
+            bekleyen_listesi.append((k, t_obj, tutar, k_kalan_tutar, k_kalan_adet, taksit_sirasi))
         else:
             odenen_listesi.append((k, t_obj, tutar, k_kalan_tutar, k_kalan_adet))
 
 st.markdown(f"<div style='margin-bottom:6px;'><b style='font-size:14px; color:{txt_ana};'>🔴 {ay_etiketi_uzun(secili_ay)} — Ödeme Yapılacaklar ({len(bekleyen_listesi)})</b><br><span style='font-size:11px; color:{txt_alt};'>Taksit bilgisi için sola kaydırın 👈</span></div>", unsafe_allow_html=True)
 
 if bekleyen_listesi:
-    for k, t_obj, tutar, k_kalan_tutar, k_kalan_adet in bekleyen_listesi:
-        st.markdown(f'<div class="midas-wrap"><div class="midas-scroll"><div class="midas-ana"><div style="display:flex; align-items:center; gap:9px; flex:1;"><span style="font-size:17px; font-weight:900; color:{mavi_renk}; min-width:24px;">{k["gun"]}</span><div style="line-height:1.25;"><b style="font-size:13px;">{k["banka"]}</b><br><span style="font-size:10px; color:{txt_alt};">{k["aciklama"]}</span></div></div><div style="text-align:right; white-space:nowrap; padding-left:6px;"><b style="font-size:17px; font-weight:900; color:{kirmizi_renk};">{para_fmt(tutar)} ₺</b></div></div><div class="midas-detay"><div style="text-align:center;"><span style="font-size:10px; opacity:0.8;">KALAN TAKSİT</span><br><b>{k_kalan_adet} Ay</b></div><div style="text-align:center;"><span style="font-size:10px; opacity:0.8;">KALAN TUTAR</span><br><b style="color:#fbbf24;">{para_fmt(k_kalan_tutar)} ₺</b></div></div></div><a href="?{oturum_q}{ay_q}ode={t_obj["id"]}" target="_self" class="ode-bitisik"><span style="font-size:10px; font-weight:700; opacity:0.95; border-bottom:1px solid rgba(255,255,255,0.35); padding-bottom:1px; margin-bottom:2px;">{k_kalan_adet} TAKSİT</span><b style="font-size:13px; letter-spacing:0.5px;">ÖDE</b></a></div>', unsafe_allow_html=True)
+    for k, t_obj, tutar, k_kalan_tutar, k_kalan_adet, taksit_sirasi in bekleyen_listesi:
+        aciklama_duzenli = str(k["aciklama"]).replace(" HER AYIN", "<br>HER AYIN").replace(" HERAYIN", "<br>HER AYIN")
+        st.markdown(f'<div class="midas-wrap"><div class="midas-scroll"><div class="midas-ana"><div style="display:flex; align-items:center; gap:9px; flex:1;"><span style="font-size:17px; font-weight:900; color:{mavi_renk}; min-width:24px;">{k["gun"]}</span><div style="line-height:1.3;"><b style="font-size:13px;">{k["banka"]}</b><br><span style="font-size:10px; color:{txt_alt};">{aciklama_duzenli}</span></div></div><div style="text-align:right; white-space:nowrap; padding-left:6px;"><b style="font-size:17px; font-weight:900; color:{kirmizi_renk};">{para_fmt(tutar)} ₺</b></div></div><div class="midas-detay"><div style="text-align:center;"><span style="font-size:10px; opacity:0.8;">KALAN TAKSİT</span><br><b>{k_kalan_adet} Ay</b></div><div style="text-align:center;"><span style="font-size:10px; opacity:0.8;">KALAN TUTAR</span><br><b style="color:#fbbf24;">{para_fmt(k_kalan_tutar)} ₺</b></div></div></div><a href="?{oturum_q}{ay_q}ode={t_obj["id"]}" target="_self" class="ode-bitisik"><div style="border-bottom:1px solid rgba(255,255,255,0.35); padding-bottom:2px; margin-bottom:2px; line-height:1;"><b style="font-size:14px;">{taksit_sirasi}</b><span style="font-size:10px; font-weight:700;">. TAKSİT</span></div><b style="font-size:13px; letter-spacing:0.5px;">ÖDE</b></a></div>', unsafe_allow_html=True)
 else:
     st.success(f"🎉 {ay_etiketi_uzun(secili_ay)} ayı için bekleyen ödeme kalmadı!")
 
@@ -420,6 +429,7 @@ else:
     kapanan_ic_html = f'<div style="border-top:1px solid {kart_border}; padding:10px; text-align:center; font-size:12px; color:{txt_alt};">Henüz borcu tamamen biten kredi bulunmuyor.</div>'
 
 st.markdown(f'<details class="esas-detay" style="border:1px solid {yesil_renk}; border-radius:2px; background:{kart_bg}; overflow:hidden; margin-top:4px; margin-bottom:8px;"><summary style="display:flex; align-items:stretch;"><div style="flex:1; padding:8px 12px; display:flex; justify-content:space-between; align-items:center;"><div style="line-height:1.2;"><span style="font-size:12px; font-weight:800; color:{txt_ana};">🏁 KAPANAN KREDİLER</span><br><span style="font-size:10px; color:{txt_alt};">({len(kapanan_listesi)} KREDİ)</span></div><b style="font-size:16px; color:{yesil_renk};">{para_fmt(kapanan_genel_toplam)} ₺</b></div><div style="width:84px; background:rgba(34,197,94,0.16); border-left:1px solid {yesil_renk}; color:{yesil_renk}; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; font-size:11px; font-weight:800; line-height:1.25; padding:4px;"><span class="lbl-ac">📋 Detay<br>İçin Dokun</span><span class="lbl-kapat">✖️ Detayı<br>Kapat</span></div></summary>{kapanan_ic_html}</details>', unsafe_allow_html=True)
+
 # 8. YÖNETİM, TEMA & SES AYARLARI PANELİ
 if st.session_state.yonetim_acik:
     st.divider()
