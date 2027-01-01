@@ -243,18 +243,7 @@ if st.session_state.kalan_detay_acik:
     if not satirlar_html:
         satirlar_html = f"<div style='padding:12px; text-align:center; color:{yesil_renk};'>Tüm taksitler ödenmiş!</div>"
 
-    genel_detay_html = f"""
-    <div style="border-top:1px solid {mavi_renk};">
-        <div style="background:rgba(56,189,248,0.18); padding:6px 10px; display:flex; justify-content:space-between; font-size:11px; font-weight:800; color:{mavi_renk}; border-bottom:1px solid {kart_border};">
-            <span style="width:42%;">KREDİ AYI</span>
-            <span style="width:26%; text-align:center;">KREDİ SAYISI</span>
-            <span style="width:32%; text-align:right;">TOPLAM</span>
-        </div>
-        <div style="max-height:310px; overflow-y:auto;">
-            {satirlar_html}
-        </div>
-    </div>
-    """
+    genel_detay_html = f'<div style="border-top:1px solid {mavi_renk};"><div style="background:rgba(56,189,248,0.18); padding:6px 10px; display:flex; justify-content:space-between; font-size:11px; font-weight:800; color:{mavi_renk}; border-bottom:1px solid {kart_border};"><span style="width:42%;">KREDİ AYI</span><span style="width:26%; text-align:center;">KREDİ SAYISI</span><span style="width:32%; text-align:right;">TOPLAM</span></div><div style="max-height:310px; overflow-y:auto;">{satirlar_html}</div></div>'
 
 st.markdown(f"""
 <div style="border:1px solid {kart_border}; border-radius:2px; background:{kart_bg}; overflow:hidden; margin-bottom:8px;">
