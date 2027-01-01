@@ -339,7 +339,7 @@ st.markdown(f"""
 </div>
 """, unsafe_allow_html=True)
 
-# 5. ÖDEME YAPILACAKLAR (MİDAS TARZI SOLA KAYDIRMALI SATIRLAR)
+# 5. ÖDEME YAPILACAKLAR (GERÇEK VADE VE TOPLAM TUTAR HESABIYLA)
 bekleyen_listesi = []
 odenen_listesi = []
 kapanan_listesi = []
@@ -350,10 +350,15 @@ for k in aktif_krediler:
     k_kalan_tutar = sum(float(t["tutar"]) for t in k_taksitler)
     k_kalan_adet = len(k_taksitler)
     if k_kalan_tutar == 0:
-        top_adet = len(tum_k_taksitler)
-        ort_taksit = (float(tum_k_taksitler[0]["tutar"]) if tum_k_taksitler else 0.0)
-        top_odenen = sum(float(t["tutar"]) for t in tum_k_taksitler)
-        kapanan_listesi.append((k, top_adet, ort_taksit, top_odenen))
+        ort_taksit = float(tum_k_taksitler[0]["tutar"]) if tum_k_taksitler else 0.0
+        cekilen = float(k["toplam_tutar"])
+        if ort_taksit > 0 and cekilen >= ort_taksit:
+            gercek_adet = round(cekilen / ort_taksit)
+            gercek_toplam = gercek_adet * ort_taksit
+        else:
+            gercek_adet = len(tum_k_taksitler)
+            gercek_toplam = sum(float(t["tutar"]) for t in tum_k_taksitler)
+        kapanan_listesi.append((k, gercek_adet, ort_taksit, gercek_toplam))
         continue
     t_obj = taksit_map.get((k["id"], secili_ay))
     tutar = float(t_obj["tutar"]) if t_obj else 0.0
