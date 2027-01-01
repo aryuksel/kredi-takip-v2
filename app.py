@@ -401,13 +401,45 @@ if bekleyen_listesi:
 else:
     st.success(f"🎉 {ay_etiketi_uzun(secili_ay)} ayı için bekleyen ödeme kalmadı!")
 
-# 6. YAPILAN ÖDEMELER
+# 6. YAPILAN ÖDEMELER (TEK PARÇA ŞERİT + BİTİŞİK DETAY BUTONU)
+if "yapilan_acik" not in st.session_state:
+    st.session_state.yapilan_acik = False
+if "kapanan_acik" not in st.session_state:
+    st.session_state.kapanan_acik = False
+
+if "yapilan" in st.query_params:
+    st.session_state.yapilan_acik = (st.query_params["yapilan"] == "1")
+if "kapanan" in st.query_params:
+    st.session_state.kapanan_acik = (st.query_params["kapanan"] == "1")
+
+oturum_q2 = f"oturum={kullanici}&" if "oturum" in st.query_params else ""
+ay_q2 = f"ay={secili_ay}&"
+detay_q2 = f"detay={'1' if st.session_state.kalan_detay_acik else '0'}&"
+
 odenen_toplam_tutar = sum(x[2] for x in odenen_listesi)
-with st.expander(f"✅ YAPILAN ÖDEMELER ({len(odenen_listesi)} Kredi — {para_fmt(odenen_toplam_tutar)} ₺ Ödendi)", expanded=False):
+yeni_yap_val = "0" if st.session_state.yapilan_acik else "1"
+btn_yap_txt = "✖️ Detayı<br>Kapat" if st.session_state.yapilan_acik else "📋 Detay<br>İçin Dokun"
+
+st.markdown(f"""
+<div style="display:flex; border:1px solid {kart_border}; border-radius:10px; background:{kart_bg}; overflow:hidden; margin-top:8px; margin-bottom:6px; align-items:stretch;">
+    <div style="flex:1; padding:8px 12px; display:flex; justify-content:space-between; align-items:center;">
+        <div style="line-height:1.2;">
+            <span style="font-size:12px; font-weight:800; color:{txt_ana};">✅ YAPILAN ÖDEMELER</span><br>
+            <span style="font-size:10px; color:{txt_alt};">({len(odenen_listesi)} Kredi Ödendi)</span>
+        </div>
+        <b style="font-size:15px; color:{yesil_renk};">{para_fmt(odenen_toplam_tutar)} ₺</b>
+    </div>
+    <a href="?{oturum_q2}{ay_q2}{detay_q2}yapilan={yeni_yap_val}" target="_self" style="width:84px; background:rgba(34,197,94,0.14); border-left:1px solid {yesil_renk}; color:{yesil_renk}; text-decoration:none; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; font-size:11px; font-weight:800; line-height:1.25; padding:4px;">
+        {btn_yap_txt}
+    </a>
+</div>
+""", unsafe_allow_html=True)
+
+if st.session_state.yapilan_acik:
     if odenen_listesi:
         for k, t_obj, tutar, k_kalan_tutar, k_kalan_adet in odenen_listesi:
             oc1, oc2 = st.columns([3.5, 1])
-            oc1.markdown(f"<div style='font-size:12px; padding:4px 0; border-bottom:1px solid {kart_border}; color:{txt_ana};'><b>{k['gun']}. Gün | {k['banka']}</b> — <span style='color:{yesil_renk}; font-weight:bold;'>{para_fmt(tutar)} ₺</span><br><span style='font-size:10px; color:{txt_alt};'>{k['aciklama']} (Kalan: {k_kalan_adet} Ay / {para_fmt(k_kalan_tutar)} ₺)</span></div>", unsafe_allow_html=True)
+            oc1.markdown(f"<div style='font-size:12px; padding:5px 8px; background:{kart_bg}; border:1px solid {kart_border}; border-radius:8px; margin-bottom:4px; color:{txt_ana};'><b>{k['gun']}. Gün | {k['banka']}</b> — <span style='color:{yesil_renk}; font-weight:bold;'>{para_fmt(tutar)} ₺</span><br><span style='font-size:10px; color:{txt_alt};'>{k['aciklama']} (Kalan: {k_kalan_adet} Ay / {para_fmt(k_kalan_tutar)} ₺)</span></div>", unsafe_allow_html=True)
             if oc2.button("↩️", key=f"geri_{t_obj['id']}", help="Ödemeyi Geri Al", use_container_width=True):
                 supabase.table("taksitler").update({"odendi": 0}).eq("id", t_obj["id"]).execute()
                 log_ekle(kullanici, f"{k['banka']} ({ay_etiketi(secili_ay)}) geri alındı.")
@@ -415,17 +447,27 @@ with st.expander(f"✅ YAPILAN ÖDEMELER ({len(odenen_listesi)} Kredi — {para_
     else:
         st.caption("Bu ay henüz ödenmiş taksit bulunmuyor.")
 
-# 7. KAPANAN KREDİLER (SOLDA BAŞLIK + SAĞDA BÜYÜK YEŞİL TOPLAM TUTAR)
+# 7. KAPANAN KREDİLER (TEK PARÇA ŞERİT + SAĞDA YEŞİL TOPLAM + BİTİŞİK DETAY BUTONU)
 kapanan_genel_toplam = sum(x[3] for x in kapanan_listesi)
+yeni_kap_val = "0" if st.session_state.kapanan_acik else "1"
+btn_kap_txt = "✖️ Detayı<br>Kapat" if st.session_state.kapanan_acik else "📋 Detay<br>İçin Dokun"
 
 st.markdown(f"""
-<div style="display:flex; justify-content:space-between; align-items:center; background:{kart_bg}; border:1px solid {yesil_renk}; border-radius:10px; padding:8px 12px; margin-top:6px; margin-bottom:2px;">
-    <span style="font-size:13px; font-weight:800; color:{txt_ana};">🏁 KAPANAN KREDİLER ({len(kapanan_listesi)} KREDİ)</span>
-    <span style="font-size:16px; font-weight:900; color:{yesil_renk};">{para_fmt(kapanan_genel_toplam)} ₺</span>
+<div style="display:flex; border:1px solid {yesil_renk}; border-radius:10px; background:{kart_bg}; overflow:hidden; margin-top:4px; margin-bottom:8px; align-items:stretch;">
+    <div style="flex:1; padding:8px 12px; display:flex; justify-content:space-between; align-items:center;">
+        <div style="line-height:1.2;">
+            <span style="font-size:12px; font-weight:800; color:{txt_ana};">🏁 KAPANAN KREDİLER</span><br>
+            <span style="font-size:10px; color:{txt_alt};">({len(kapanan_listesi)} KREDİ)</span>
+        </div>
+        <b style="font-size:16px; color:{yesil_renk};">{para_fmt(kapanan_genel_toplam)} ₺</b>
+    </div>
+    <a href="?{oturum_q2}{ay_q2}{detay_q2}kapanan={yeni_kap_val}" target="_self" style="width:84px; background:rgba(34,197,94,0.16); border-left:1px solid {yesil_renk}; color:{yesil_renk}; text-decoration:none; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; font-size:11px; font-weight:800; line-height:1.25; padding:4px;">
+        {btn_kap_txt}
+    </a>
 </div>
 """, unsafe_allow_html=True)
 
-with st.expander("📋 Kapanan Kredilerin Detay Listesini Göster / Gizle", expanded=False):
+if st.session_state.kapanan_acik:
     if kapanan_listesi:
         for k, top_adet, ort_taksit, top_odenen in kapanan_listesi:
             st.markdown(f"""
