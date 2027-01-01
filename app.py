@@ -221,7 +221,7 @@ if not st.session_state.giris_yapan:
             st.rerun()
         else:
             st.error("Hatalı şifre!")
-    st.markdown("<div style='text-align: center; color: gray; font-size: 12px; margin-top: 15px;'><b>YÜKSELEN SOFT</b> | <i>Ali Rükneddin Yüksel</i> | © 2027 Ver: 4.0</div>", unsafe_allow_html=True)
+    st.markdown("<div style='text-align: center; color: gray; font-size: 12px; margin-top: 15px;'><b>YÜKSELEN SOFT</b> | <i>Ali Rükneddin Yüksel</i> | © 2027 Ver: 6.0</div>", unsafe_allow_html=True)
     st.stop()
 
 kullanici = st.session_state.giris_yapan
