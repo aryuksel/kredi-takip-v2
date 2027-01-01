@@ -448,16 +448,17 @@ kapanan_genel_toplam = sum(x[3] for x in kapanan_listesi)
 yeni_kap_val = "0" if st.session_state.kapanan_acik else "1"
 btn_kap_txt = "✖️ Detayı<br>Kapat" if st.session_state.kapanan_acik else "📋 Detay<br>İçin Dokun"
 
+
+kapanan_detay_html = f'<div style="border-top:1px solid {yesil_renk}; max-height:260px; overflow-y:auto;">{rows_kap}</div>'
+    else:
+        kapanan_detay_html = f'<div style="border-top:1px solid {kart_border}; padding:10px; text-align:center; font-size:12px; color:{txt_alt};">Henüz borcu tamamen biten kredi bulunmuyor.</div>'
 kapanan_detay_html = ""
 if st.session_state.kapanan_acik:
     if kapanan_listesi:
-           
-            rows_kap += f'<div style="display:flex; justify-content:space-between; align-items:center; padding:7px 10px; border-bottom:1px solid {kart_border};"><div style="line-height:1.25; color:{txt_ana}; flex:1; padding-right:8px;"><b style="font-size:12px;">✅ {k["gun"]}. Gün | {k["banka"]}</b><br><span style="font-size:10px; color:{txt_alt};">{k["aciklama"]}</span></div><div style="min-width:130px; text-align:right; font-size:11px; line-height:1.3; background:rgba(34,197,94,0.14); border-left:3px solid {yesil_renk}; padding:5px 8px; border-radius:2px;"><span style="color:{txt_ana}; font-weight:600;">{top_adet} Taksit × {para_fmt(ort_taksit)} ₺</span><br><b style="color:{yesil_renk};">Top: {para_fmt(top_odenen)} ₺</b></div></div>'
+        rows_kap = ""
         for k, top_adet, ort_taksit, top_odenen in kapanan_listesi:
-            rows_kap += f'<div style="display:flex; justify-content:space-between; align-items:center; padding:7px 10px; border-bottom:1px solid {kart_border};"><div style="line-height:1.25; color:{txt_ana};"><b style="font-size:12px;">✅ {k["gun"]}. Gün | {k["banka"]}</b><br><span style="font-size:10px; color:{txt_alt};">{k["aciklama"]}</span></div><div style="text-align:right; font-size:11px; line-height:1.25; background:rgba(34,197,94,0.14); padding:4px 8px; border-radius:2px; border:1px solid {yesil_renk};"><span style="color:{txt_ana}; font-weight:600;">{top_adet} Taksit × {para_fmt(ort_taksit)} ₺</span><br><b style="color:{yesil_renk};">Top: {para_fmt(top_odenen)} ₺</b></div></div>'
+            rows_kap += f'<div style="display:flex; justify-content:space-between; align-items:center; padding:7px 10px; border-bottom:1px solid {kart_border};"><div style="line-height:1.25; color:{txt_ana}; flex:1; padding-right:8px;"><b style="font-size:12px;">✅ {k["gun"]}. Gün | {k["banka"]}</b><br><span style="font-size:10px; color:{txt_alt};">{k["aciklama"]}</span></div><div style="min-width:130px; text-align:right; font-size:11px; line-height:1.3; background:rgba(34,197,94,0.14); border-left:3px solid {yesil_renk}; padding:5px 8px; border-radius:2px;"><span style="color:{txt_ana}; font-weight:600;">{top_adet} Taksit × {para_fmt(ort_taksit)} ₺</span><br><b style="color:{yesil_renk};">Top: {para_fmt(top_odenen)} ₺</b></div></div>'
         kapanan_detay_html = f'<div style="border-top:1px solid {yesil_renk}; max-height:260px; overflow-y:auto;">{rows_kap}</div>'
-    else:
-        kapanan_detay_html = f'<div style="border-top:1px solid {kart_border}; padding:10px; text-align:center; font-size:12px; color:{txt_alt};">Henüz borcu tamamen biten kredi bulunmuyor.</div>'
 
 st.markdown(f"""
 <div style="border:1px solid {yesil_renk}; border-radius:2px; background:{kart_bg}; overflow:hidden; margin-top:4px; margin-bottom:8px;">
