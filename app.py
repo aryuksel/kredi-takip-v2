@@ -415,8 +415,17 @@ with st.expander(f"✅ YAPILAN ÖDEMELER ({len(odenen_listesi)} Kredi — {para_
     else:
         st.caption("Bu ay henüz ödenmiş taksit bulunmuyor.")
 
-# 7. HESABI KAPANAN KREDİLER (TAM KONTRASTLI DETAY KUTUSU)
-with st.expander(f"🏁 HESABI KAPANAN KREDİLER ({len(kapanan_listesi)} Kredi)", expanded=False):
+# 7. KAPANAN KREDİLER (SOLDA BAŞLIK + SAĞDA BÜYÜK YEŞİL TOPLAM TUTAR)
+kapanan_genel_toplam = sum(x[3] for x in kapanan_listesi)
+
+st.markdown(f"""
+<div style="display:flex; justify-content:space-between; align-items:center; background:{kart_bg}; border:1px solid {yesil_renk}; border-radius:10px; padding:8px 12px; margin-top:6px; margin-bottom:2px;">
+    <span style="font-size:13px; font-weight:800; color:{txt_ana};">🏁 KAPANAN KREDİLER ({len(kapanan_listesi)} KREDİ)</span>
+    <span style="font-size:16px; font-weight:900; color:{yesil_renk};">{para_fmt(kapanan_genel_toplam)} ₺</span>
+</div>
+""", unsafe_allow_html=True)
+
+with st.expander("📋 Kapanan Kredilerin Detay Listesini Göster / Gizle", expanded=False):
     if kapanan_listesi:
         for k, top_adet, ort_taksit, top_odenen in kapanan_listesi:
             st.markdown(f"""
